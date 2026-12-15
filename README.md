@@ -1,18 +1,13 @@
-::: {align="center"}
-# `Samieian`
-
-### Practical technology. Secure systems. Thoughtful software.
-
-**Cybersecurity • Software Development • Linux**
-
-[![GitHub](https://img.shields.io/badge/GitHub-Samieian-181717?style=for-the-badge&logo=github)](https://github.com/Samieian)
-[![Profile
-Views](https://komarev.com/ghpvc/?username=Samieian&style=for-the-badge&color=8b5cf6)](https://github.com/Samieian)
-:::
-
+<div align="center">
+  <h1><code>Samieian</code></h1>
+  <h3>Practical technology. Secure systems. Thoughtful software.</h3>
+  <p><strong>Cybersecurity • Software Development • Linux</strong></p>
+  <a href="https://github.com/Samieian"><img src="https://img.shields.io/badge/GitHub-Samieian-181717?style=for-the-badge&amp;logo=github" alt="GitHub"></a>
+  <a href="https://github.com/Samieian"><img src="https://komarev.com/ghpvc/?username=Samieian&amp;style=for-the-badge&amp;color=8b5cf6" alt="Profile Views"></a>
+</div>
 ------------------------------------------------------------------------
 
-``` bash
+```bash
 ┌──(samieian㉿github)-[~]
 └─$ whoami
 
@@ -34,53 +29,38 @@ details that make software reliable.
 
 ## `02` / Tech Stack
 
-```{=html}
 <p align="left">
-```
-`<img src="https://img.shields.io/badge/Linux-111827?style=for-the-badge&logo=linux&logoColor=white" alt="Linux" />`{=html}
-`<img src="https://img.shields.io/badge/Python-111827?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python" />`{=html}
-`<img src="https://img.shields.io/badge/Django-111827?style=for-the-badge&logo=django&logoColor=44B78B" alt="Django" />`{=html}
-`<img src="https://img.shields.io/badge/JavaScript-111827?style=for-the-badge&logo=javascript&logoColor=F7DF1E" alt="JavaScript" />`{=html}
-`<img src="https://img.shields.io/badge/Git-111827?style=for-the-badge&logo=git&logoColor=F05032" alt="Git" />`{=html}
-`<img src="https://img.shields.io/badge/GitHub-111827?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />`{=html}
-```{=html}
+<img src="https://img.shields.io/badge/Linux-111827?style=for-the-badge&logo=linux&logoColor=white" alt="Linux" />
+<img src="https://img.shields.io/badge/Python-111827?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python" />
+<img src="https://img.shields.io/badge/Django-111827?style=for-the-badge&logo=django&logoColor=44B78B" alt="Django" />
+<img src="https://img.shields.io/badge/JavaScript-111827?style=for-the-badge&logo=javascript&logoColor=F7DF1E" alt="JavaScript" />
+<img src="https://img.shields.io/badge/Git-111827?style=for-the-badge&logo=git&logoColor=F05032" alt="Git" />
+<img src="https://img.shields.io/badge/GitHub-111827?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
 </p>
-```
 ## `03` / Selected Projects
 
-  -----------------------------------------------------------------------
-  Project                 Description             Focus
-  ----------------------- ----------------------- -----------------------
-  **BloodFamily**         A private community     Django · Web
-                          platform with member    Development
-                          profiles, messaging,    
-                          events, and             
-                          administration.         
-
-  **Halix Linux**         A Debian-based Linux    Linux · System
-                          environment focused on  Configuration
-                          cybersecurity, daily    
-                          use, and gaming.        
-
-  **VexCord**             Discord-inspired        Frontend · UI/UX
-                          interface and messaging 
-                          experience.             
-  -----------------------------------------------------------------------
+| Project | Description | Focus |
+| --- | --- | --- |
+| **BloodFamily** | A private community platform with member profiles, messaging, events, and administration. | Django · Web Development |
+| **Halix Linux** | A Debian-based Linux environment focused on cybersecurity, daily use, and gaming. | Linux · System Configuration |
+| **VexCord** | Discord-inspired interface and messaging experience. | Frontend · UI/UX |
 
 ## `04` / GitHub Statistics
 
-::: {align="center"}
-`<img height="165" src="https://github-readme-stats.vercel.app/api?username=Samieian&show_icons=true&hide_border=true&bg_color=0d1117&title_color=9b8cff&icon_color=7ee787&text_color=c9d1d9&rank_icon=github" alt="GitHub statistics" />`{=html}
-`<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Samieian&layout=compact&hide_border=true&bg_color=0d1117&title_color=9b8cff&text_color=c9d1d9" alt="Most used languages" />`{=html}
-:::
+<div align="center">
 
-::: {align="center"}
-`<img width="95%" src="https://github-readme-activity-graph.vercel.app/graph?username=Samieian&bg_color=0d1117&color=c9d1d9&line=9b8cff&point=7ee787&area=true&hide_border=true" alt="Contribution activity graph" />`{=html}
-:::
+<img height="165" src="https://github-readme-stats.vercel.app/api?username=Samieian&show_icons=true&hide_border=true&bg_color=0d1117&title_color=9b8cff&icon_color=7ee787&text_color=c9d1d9&rank_icon=github" alt="GitHub statistics" />
+<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Samieian&layout=compact&hide_border=true&bg_color=0d1117&title_color=9b8cff&text_color=c9d1d9" alt="Most used languages" />
 
+</div>
+<div align="center">
+
+<img width="95%" src="https://github-readme-activity-graph.vercel.app/graph?username=Samieian&bg_color=0d1117&color=c9d1d9&line=9b8cff&point=7ee787&area=true&hide_border=true" alt="Contribution activity graph" />
+
+</div>
 ## `05` / Current Focus
 
-``` text
+```text
 [+] Improving cybersecurity and Linux skills
 [+] Building and refining software projects
 [+] Exploring secure web application development
@@ -89,9 +69,7 @@ details that make software reliable.
 
 ------------------------------------------------------------------------
 
-::: {align="center"}
-**Build with purpose. Secure by design.**
-
-`<sub>`{=html}README maintained by Samieian · Last updated:
-2026`</sub>`{=html}
-:::
+<div align="center">
+  <p><strong>Build with purpose. Secure by design.</strong></p>
+  <sub>README maintained by Samieian · Last updated: 2026</sub>
+</div>

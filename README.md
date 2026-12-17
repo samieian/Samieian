@@ -1,75 +1,80 @@
-<div align="center">
-  <h1><code>Samieian</code></h1>
-  <h3>Practical technology. Secure systems. Thoughtful software.</h3>
-  <p><strong>Cybersecurity • Software Development • Linux</strong></p>
-  <a href="https://github.com/Samieian"><img src="https://img.shields.io/badge/GitHub-Samieian-181717?style=for-the-badge&amp;logo=github" alt="GitHub"></a>
-  <a href="https://github.com/Samieian"><img src="https://komarev.com/ghpvc/?username=Samieian&amp;style=for-the-badge&amp;color=8b5cf6" alt="Profile Views"></a>
-</div>
-------------------------------------------------------------------------
-
-```bash
-┌──(samieian㉿github)-[~]
-└─$ whoami
-
-Cybersecurity-focused builder interested in secure infrastructure,
-Linux environments, and useful software.
-```
-
-## `01` / About
-
-I'm a cybersecurity-focused technology enthusiast and developer who
-enjoys building practical projects, exploring systems, and improving the
-details that make software reliable.
-
--   🔐 Interested in cybersecurity, system security, and infrastructure.
--   🐧 Working with Linux and Debian-based environments.
--   💻 Building web applications and developer-focused tools.
--   ⚙️ Interested in clean architecture, automation, and polished user
-    experiences.
-
-## `02` / Tech Stack
-
-<p align="left">
-<img src="https://img.shields.io/badge/Linux-111827?style=for-the-badge&logo=linux&logoColor=white" alt="Linux" />
-<img src="https://img.shields.io/badge/Python-111827?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python" />
-<img src="https://img.shields.io/badge/Django-111827?style=for-the-badge&logo=django&logoColor=44B78B" alt="Django" />
-<img src="https://img.shields.io/badge/JavaScript-111827?style=for-the-badge&logo=javascript&logoColor=F7DF1E" alt="JavaScript" />
-<img src="https://img.shields.io/badge/Git-111827?style=for-the-badge&logo=git&logoColor=F05032" alt="Git" />
-<img src="https://img.shields.io/badge/GitHub-111827?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="./assets/samieian-mobile.svg">
+    <img src="./assets/samieian.svg" width="100%" alt="Mohammad Samieian — Cybersecurity, Web Development and Linux">
+  </picture>
 </p>
-## `03` / Selected Projects
 
-| Project | Description | Focus |
-| --- | --- | --- |
-| **BloodFamily** | A private community platform with member profiles, messaging, events, and administration. | Django · Web Development |
-| **Halix Linux** | A Debian-based Linux environment focused on cybersecurity, daily use, and gaming. | Linux · System Configuration |
-| **VexCord** | Discord-inspired interface and messaging experience. | Frontend · UI/UX |
+I build community apps in Python and customize Linux desktops. In my web projects, I focus on **access control**, from who can join a server to who can read a private message.
 
-## `04` / GitHub Statistics
+## <img src="./assets/slashes.svg" alt="" width="24"> Selected projects
 
-<div align="center">
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="https://vexcord.ir/"><picture>
+        <source media="(max-width: 600px)" srcset="./assets/vexcord-mobile.svg">
+        <img src="./assets/vexcord.svg" width="100%" alt="Visit VexCord">
+      </picture></a>
+    </td>
+    <td width="67%">
+      <strong><a href="https://vexcord.ir/">VexCord ↗</a></strong><br>
+      A chat app with community servers, topic channels, and direct messages.<br>
+      <sub>Flask · JavaScript</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(max-width: 600px)" srcset="./assets/halix-mobile.svg">
+        <img src="./assets/halix.svg" width="100%" alt="Snowy peaks under the northern lights">
+      </picture>
+    </td>
+    <td>
+      <strong>Halix Linux</strong><br>
+      A Debian desktop I’m building for daily use, gaming, and security labs.<br>
+      <sub>Debian · GNOME</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://bloodfm.ir/"><picture>
+        <source media="(max-width: 600px)" srcset="./assets/bloodfamily-mobile.svg">
+        <img src="./assets/bloodfamily.svg" width="100%" alt="Visit BloodFamily">
+      </picture></a>
+    </td>
+    <td>
+      <strong><a href="https://bloodfm.ir/">BloodFamily ↗</a></strong><br>
+      A private hub for my community’s photo gallery, events, and news.<br>
+      <sub>Django · SQLite</sub>
+    </td>
+  </tr>
+</table>
 
-<img height="165" src="https://github-readme-stats.vercel.app/api?username=Samieian&show_icons=true&hide_border=true&bg_color=0d1117&title_color=9b8cff&icon_color=7ee787&text_color=c9d1d9&rank_icon=github" alt="GitHub statistics" />
-<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Samieian&layout=compact&hide_border=true&bg_color=0d1117&title_color=9b8cff&text_color=c9d1d9" alt="Most used languages" />
+## <img src="./assets/slashes.svg" alt="" width="24"> Tools I use
 
-</div>
-<div align="center">
+<p align="center">
+  <img src="./assets/tools/python.svg" alt="Python">
+  <img src="./assets/tools/django.svg" alt="Django">
+  <img src="./assets/tools/javascript.svg" alt="JavaScript">
+  <img src="./assets/tools/linux.svg" alt="Linux">
+  <img src="./assets/tools/git.svg" alt="Git">
+  <img src="./assets/tools/github.svg" alt="GitHub">
+</p>
 
-<img width="95%" src="https://github-readme-activity-graph.vercel.app/graph?username=Samieian&bg_color=0d1117&color=c9d1d9&line=9b8cff&point=7ee787&area=true&hide_border=true" alt="Contribution activity graph" />
+<details>
+  <summary><strong>GitHub stats</strong></summary>
+  <p align="center">
+    <img src="https://github-readme-stats.vercel.app/api?username=Samieian&amp;show_icons=true&amp;hide_border=true&amp;bg_color=0d0d19&amp;title_color=ff6059&amp;icon_color=ff8e69&amp;text_color=fff3df&amp;rank_icon=github" alt="GitHub statistics for Mohammad Samieian"><br>
+    <img src="https://komarev.com/ghpvc/?username=Samieian&amp;style=flat-square&amp;color=bd283c" alt="Profile views">
+  </p>
+</details>
 
-</div>
-## `05` / Current Focus
+<p align="center">
+  <a href="https://github.com/samieian?tab=repositories">Repositories</a> &nbsp;·&nbsp;
+  <a href="https://github.com/samieian#js-contribution-activity">Activity</a> &nbsp;·&nbsp;
+  <a href="https://x.com/samieiian">@samieiian on X</a>
+</p>
 
-```text
-[+] Improving cybersecurity and Linux skills
-[+] Building and refining software projects
-[+] Exploring secure web application development
-[+] Learning through practical experimentation
-```
+<img src="./assets/twilight.svg" width="100%" alt="">
 
-------------------------------------------------------------------------
-
-<div align="center">
-  <p><strong>Build with purpose. Secure by design.</strong></p>
-  <sub>README maintained by Samieian · Last updated: 2026</sub>
-</div>

@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="./assets/samieian-mobile.svg">
+    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/samieian/Samieian/main/assets/samieian-mobile.svg">
     <img src="./assets/samieian.svg" width="100%" alt="Mohammad Samieian — Cybersecurity, Web Development and Linux">
   </picture>
 </p>
 
-I build community apps in Python and customize Linux desktops. In my web projects, I focus on **access control**, from who can join a server to who can read a private message.
+I build **community apps** in Python and customize **Linux desktops**. I'm especially interested in access control. When someone changes roles on a server, which channels can they still read?
 
 ## <img src="./assets/slashes.svg" alt="" width="24"> Selected projects
 
@@ -13,40 +13,40 @@ I build community apps in Python and customize Linux desktops. In my web project
   <tr>
     <td width="33%" align="center">
       <a href="https://vexcord.ir/"><picture>
-        <source media="(max-width: 600px)" srcset="./assets/vexcord-mobile.svg">
+        <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/samieian/Samieian/main/assets/vexcord-mobile.svg">
         <img src="./assets/vexcord.svg" width="100%" alt="Visit VexCord">
       </picture></a>
     </td>
     <td width="67%">
       <strong><a href="https://vexcord.ir/">VexCord ↗</a></strong><br>
       A chat app with community servers, topic channels, and direct messages.<br>
-      <sub>Flask · JavaScript</sub>
+      <code>Flask</code> <code>JavaScript</code>
     </td>
   </tr>
   <tr>
     <td align="center">
       <picture>
-        <source media="(max-width: 600px)" srcset="./assets/halix-mobile.svg">
-        <img src="./assets/halix.svg" width="100%" alt="Snowy peaks under the northern lights">
+        <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/samieian/Samieian/main/assets/halix-mobile.svg">
+        <img src="./assets/halix.svg" width="100%" alt="A penguin in a red scarf beneath the northern lights">
       </picture>
     </td>
     <td>
       <strong>Halix Linux</strong><br>
       A Debian desktop I’m building for daily use, gaming, and security labs.<br>
-      <sub>Debian · GNOME</sub>
+      <code>Debian</code> <code>GNOME</code>
     </td>
   </tr>
   <tr>
     <td align="center">
       <a href="https://bloodfm.ir/"><picture>
-        <source media="(max-width: 600px)" srcset="./assets/bloodfamily-mobile.svg">
+        <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/samieian/Samieian/main/assets/bloodfamily-mobile.svg">
         <img src="./assets/bloodfamily.svg" width="100%" alt="Visit BloodFamily">
       </picture></a>
     </td>
     <td>
       <strong><a href="https://bloodfm.ir/">BloodFamily ↗</a></strong><br>
       A private hub for my community’s photo gallery, events, and news.<br>
-      <sub>Django · SQLite</sub>
+      <code>Django</code> <code>SQLite</code>
     </td>
   </tr>
 </table>
@@ -77,4 +77,3 @@ I build community apps in Python and customize Linux desktops. In my web project
 </p>
 
 <img src="./assets/twilight.svg" width="100%" alt="">
-

@@ -1,4 +1,4 @@
-"""SecurePass 2.6.2 — motion-rich floating-island password studio."""
+"""SecurePass 2.6.3 — motion-rich floating-island password studio."""
 from __future__ import annotations
 
 import math
@@ -37,8 +37,10 @@ class SecurePassApp(ctk.CTk):
             except (OSError, AttributeError):
                 pass
         super().__init__()
+        self._app_hicons = []
+        self._icon_path = None
         self._set_app_icon()
-        self.title("SecurePass 2.6.2 | Password Studio")
+        self.title("SecurePass 2.6.3 | Password Studio")
         self.geometry("1020x790")
         self.minsize(890, 720)
         self.configure(fg_color=P["bg"])
@@ -70,6 +72,7 @@ class SecurePassApp(ctk.CTk):
         if self._frameless:
             self.overrideredirect(True)
             self.after(100, self._show_on_taskbar)
+            self.after(140, self._apply_native_window_icons)
         self._build()
         self._setup_smooth_scroll()
         self._generate()
@@ -80,14 +83,69 @@ class SecurePassApp(ctk.CTk):
         self.bind("<Control-c>", lambda _event: self._copy())
 
     def _set_app_icon(self):
-        """Use a persistent Windows icon, including inside PyInstaller builds."""
+        """Set a real branded icon on the Tk window and taskbar."""
         base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
         icon_path = os.path.join(base, "SecurePass.ico")
-        if sys.platform == "win32" and os.path.isfile(icon_path):
+        self._icon_path = icon_path if os.path.isfile(icon_path) else None
+        if not self._icon_path:
+            return
+        if sys.platform == "win32":
             try:
-                self.iconbitmap(default=icon_path)
+                self.iconbitmap(default=self._icon_path)
             except tk.TclError:
                 pass
+        try:
+            from PIL import ImageTk
+            with Image.open(self._icon_path) as source:
+                source.load()
+                bitmap = source.convert("RGBA")
+            # Hold a strong reference: Tk will otherwise show its fallback icon.
+            self._icon_photo = ImageTk.PhotoImage(bitmap, master=self)
+            self.iconphoto(True, self._icon_photo)
+        except (OSError, tk.TclError, ValueError):
+            pass
+
+    def _apply_native_window_icons(self):
+        """Set ICON_SMALL and ICON_BIG on actual Windows HWNDs.
+
+        A frameless Tk window has a wrapper HWND in addition to the child
+        widget HWND. WM_SETICON is applied to both to prevent the Windows
+        taskbar reverting to the generic Python/Tk icon after pinning.
+        """
+        if sys.platform != "win32" or not self._icon_path:
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            user32.LoadImageW.argtypes = (
+                wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+                ctypes.c_int, ctypes.c_int, wintypes.UINT)
+            user32.LoadImageW.restype = wintypes.HANDLE
+            user32.SendMessageW.argtypes = (
+                wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+            user32.SendMessageW.restype = wintypes.LPARAM
+            IMAGE_ICON = 1
+            LR_LOADFROMFILE = 0x0010
+            LR_DEFAULTSIZE = 0x0040
+            WM_SETICON = 0x0080
+            self.update_idletasks()
+            small = user32.LoadImageW(None, self._icon_path, IMAGE_ICON,
+                                      16, 16, LR_LOADFROMFILE)
+            big = user32.LoadImageW(None, self._icon_path, IMAGE_ICON,
+                                    48, 48, LR_LOADFROMFILE)
+            # Handles are owned by this app until exit.
+            self._app_hicons = [icon for icon in (small, big) if icon]
+            child = wintypes.HWND(self.winfo_id())
+            wrapper = user32.GetParent(child)
+            for hwnd in (child, wrapper):
+                if hwnd:
+                    if small:
+                        user32.SendMessageW(hwnd, WM_SETICON, 0, small)
+                    if big:
+                        user32.SendMessageW(hwnd, WM_SETICON, 1, big)
+        except (OSError, AttributeError, ValueError):
+            pass
 
     def _lbl(self, parent, text, size=12, color="text", weight="normal", **kwargs):
         return ctk.CTkLabel(parent, text=text, text_color=P.get(color, color),
@@ -303,7 +361,7 @@ class SecurePassApp(ctk.CTk):
         lock.pack(expand=True)
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
-        version = self._lbl(bar, "  2.6.2", 14, "purple", "bold")
+        version = self._lbl(bar, "  2.6.3", 14, "purple", "bold")
         version.pack(side="left")
         name = self._lbl(bar, "   │   Password Studio", 11, "muted")
         name.pack(side="left")
@@ -502,7 +560,7 @@ class SecurePassApp(ctk.CTk):
     def _restore_after_map(self, _event):
         if self.state() == "normal" and self._frameless:
             self.after(10, lambda: self.overrideredirect(True))
-            # Avoid repeatedly rewriting Windows extended styles on restore.
+            self.after(30, self._apply_native_window_icons)
             self.unbind("<Map>")
 
     def _show_on_taskbar(self):
@@ -515,6 +573,7 @@ class SecurePassApp(ctk.CTk):
             exstyle = user32.GetWindowLongW(hwnd, -20)
             user32.SetWindowLongW(hwnd, -20,
                                  (exstyle & ~0x00000080) | 0x00040000)
+            self._apply_native_window_icons()
         except (OSError, AttributeError):
             pass
 

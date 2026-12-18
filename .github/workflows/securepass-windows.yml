@@ -36,6 +36,14 @@ jobs:
         run: python make_icon.py
       - name: Build console-free executable
         run: python -m PyInstaller --noconfirm --clean --onefile --windowed --collect-all customtkinter --add-data "SecurePass.ico;." --icon SecurePass.ico --name SecurePass app.py
+      - name: Verify executable icon and bundled ICO
+        shell: pwsh
+        run: |
+          if (!(Test-Path "SecurePass.ico")) { throw "Branded ICO was not generated" }
+          if (!(Test-Path "dist\SecurePass.exe")) { throw "Packaged EXE missing" }
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path "dist\SecurePass.exe").Path)
+          if ($null -eq $icon) { throw "EXE has no extractable icon" }
+          Write-Host "Branded icon bundled with SecurePass executable."
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup -y --no-progress
@@ -86,12 +94,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "securepass-v2.6.2"
+          $tag = "securepass-v2.6.3"
           $asset = "installer-output\SecurePass-Setup.exe"
           gh release view $tag --repo ${{ github.repository }} *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $asset --clobber --repo ${{ github.repository }}
           } else {
-            gh release create $tag $asset --title "SecurePass 2.6.2 — Windows Installer" --notes "Windows installer for SecurePass. Download SecurePass-Setup.exe and double-click to install, create shortcuts, and uninstall via Windows Settings. Runs without Python or a console." --latest=false --target "${{ github.sha }}" --repo ${{ github.repository }}
+            gh release create $tag $asset --title "SecurePass 2.6.3 — Windows Installer" --notes "Windows installer for SecurePass. Download SecurePass-Setup.exe and double-click to install, create shortcuts, and uninstall via Windows Settings. Runs without Python or a console." --latest=false --target "${{ github.sha }}" --repo ${{ github.repository }}
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

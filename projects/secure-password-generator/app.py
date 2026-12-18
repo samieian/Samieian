@@ -1,360 +1,362 @@
-"""SecurePass — frameless violet-glass desktop password studio."""
+"""SecurePass 2.4 — rounded island-style offline password studio."""
 from __future__ import annotations
 
 import math
 import sys
 import tkinter as tk
-from tkinter import ttk
+
+import customtkinter as ctk
 
 from password_generator import CHARACTER_GROUPS, MAX_LENGTH, MIN_LENGTH, generate_password
 
-C = {
-    "bg": "#0B0B1B", "sidebar": "#11102B", "panel": "#17152F",
-    "panel2": "#231E42", "line": "#423568", "text": "#F6F1FF",
-    "muted": "#A99DCB", "blue": "#AE86FF", "cyan": "#CA9CFF",
-    "green": "#40D9A2", "amber": "#F5C16C", "red": "#FA778A",
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
+
+P = {
+    "bg": "#090A16", "surface": "#111126", "island": "#1B1936",
+    "inner": "#242142", "stroke": "#3A315A", "title": "#17142F",
+    "text": "#FAF7FF", "muted": "#ABA2C6", "purple": "#B89AFF",
+    "purple_hover": "#D2B9FF", "green": "#54E5BA",
+    "yellow": "#FFD48A", "red": "#FF8DAB",
 }
 
-def label(parent, text, size=11, color="text", bold=False, bg=None, **kwargs):
-    return tk.Label(parent, text=text, fg=C.get(color, color),
-                    bg=bg or parent.cget("bg"),
-                    font=("Segoe UI", size, "bold" if bold else "normal"),
-                    **kwargs)
+class SecurePassApp(ctk.CTk):
+    """Self-contained desktop UI. Passwords are never stored or transmitted."""
 
-def button(parent, text, command, primary=False, **kwargs):
-    bg = C["blue"] if primary else C["panel2"]
-    return tk.Button(parent, text=text, command=command, bg=bg,
-                     fg="#071020" if primary else C["text"],
-                     activebackground="#83A5FF" if primary else C["line"],
-                     activeforeground="#071020" if primary else C["text"],
-                     relief="flat", bd=0, cursor="hand2",
-                     font=("Segoe UI", 11, "bold"), padx=18, pady=12,
-                     highlightthickness=0, **kwargs)
-
-class SecurePassApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("SecurePass 2.3  |  Password Studio")
-        self.geometry("920x660")
-        self.minsize(800, 620)
-        self.configure(bg=C["bg"])
+        self.title("SecurePass 2.4 | Password Studio")
+        self.geometry("1020x790")
+        self.minsize(890, 720)
+        self.configure(fg_color=P["bg"])
+        self.length = tk.IntVar(value=15)
+        self.options = {name: tk.BooleanVar(value=True) for name in CHARACTER_GROUPS}
+        self.password = tk.StringVar()
+        self.status = tk.StringVar(value="Private mode active · No passwords are saved.")
+        self.visible = True
+        self._drag_offset = None
         self._restore_geometry = None
         self._maximized = False
-        self._drag_offset = None
-        # The custom window chrome is supported on Windows; other platforms
-        # retain native chrome so standard window management still works.
-        self._custom_chrome = sys.platform == "win32"
-        if self._custom_chrome:
+        self._clear_clipboard_id = None
+        self._frameless = sys.platform == "win32"
+        if self._frameless:
             self.overrideredirect(True)
-            self.after(50, self._show_on_taskbar)
-        self.length = tk.IntVar(value=15)
-        self.options = {key: tk.BooleanVar(value=True) for key in CHARACTER_GROUPS}
-        self.password = tk.StringVar()
-        self.visible = False
-        self.copy_after_id = None
-        self.status = tk.StringVar(value="Ready. Passwords never leave this device.")
-        self._layout()
+            self.after(100, self._show_on_taskbar)
+        self._build()
         self._generate()
         self.bind("<Control-g>", lambda _event: self._generate())
         self.bind("<Control-c>", lambda _event: self._copy())
 
-    def _layout(self):
-        shell = tk.Frame(self, bg=C["bg"])
-        shell.pack(fill="both", expand=True)
-        if self._custom_chrome:
-            self._make_titlebar(shell)
+    def _lbl(self, parent, text, size=12, color="text", weight="normal", **kwargs):
+        return ctk.CTkLabel(parent, text=text, text_color=P.get(color, color),
+                            font=ctk.CTkFont(family="Segoe UI", size=size,
+                                             weight=weight), **kwargs)
 
-        side = tk.Frame(shell, bg=C["sidebar"], width=220)
-        side.pack(side="left", fill="y")
-        side.pack_propagate(False)
-        label(side, "◈  SECUREPASS", 17, "text", True,
-              bg=C["sidebar"]).pack(anchor="w", padx=24, pady=(38, 6))
-        label(side, "PASSWORD STUDIO", 9, "cyan", True,
-              bg=C["sidebar"]).pack(anchor="w", padx=26)
-        tk.Frame(side, height=1, bg=C["line"]).pack(fill="x", padx=24, pady=32)
-        label(side, "01   Generator", 11, "blue", True,
-              bg=C["sidebar"]).pack(anchor="w", padx=26)
-        label(side, "02   Local-only security", 10, "muted",
-              bg=C["sidebar"]).pack(anchor="w", padx=26, pady=18)
-        tk.Frame(side, bg=C["sidebar"]).pack(expand=True)
-        label(side, "●  OFFLINE MODE", 10, "green", True,
-              bg=C["sidebar"]).pack(anchor="w", padx=26)
-        label(side, "No login  ·  No tracking", 9, "muted",
-              bg=C["sidebar"]).pack(anchor="w", padx=26, pady=(8, 36))
+    def _build(self):
+        self.chrome = ctk.CTkFrame(self, fg_color="transparent")
+        self.chrome.pack(fill="both", expand=True, padx=13, pady=12)
+        if self._frameless:
+            self._titlebar(self.chrome)
 
-        body = tk.Frame(shell, bg=C["bg"], padx=34, pady=27)
-        body.pack(side="left", fill="both", expand=True)
-        label(body, "SECURITY / GENERATOR", 9, "cyan", True).pack(anchor="w")
-        label(body, "Create a stronger password.", 23, "text", True).pack(
-            anchor="w", pady=(8, 3))
-        label(body, "Unique, unpredictable, generated privately on your device.",
-              10, "muted").pack(anchor="w", pady=(0, 24))
+        self.layout = ctk.CTkFrame(self.chrome, fg_color="transparent")
+        self.layout.pack(fill="both", expand=True, pady=(12, 0))
 
-        password_card = tk.Frame(body, bg=C["panel"], padx=22, pady=18,
-                                 highlightthickness=1,
-                                 highlightbackground=C["line"])
-        password_card.pack(fill="x")
-        top = tk.Frame(password_card, bg=C["panel"])
+        sidebar = ctk.CTkFrame(self.layout, width=212, corner_radius=25,
+                               fg_color=P["surface"], border_width=1,
+                               border_color=P["stroke"])
+        sidebar.pack(side="left", fill="y", padx=(0, 15))
+        sidebar.pack_propagate(False)
+
+        self._lbl(sidebar, "◈  SECUREPASS", 17, weight="bold").pack(
+            anchor="w", padx=23, pady=(31, 4))
+        self._lbl(sidebar, "PASSWORD STUDIO", 9, "purple", "bold").pack(
+            anchor="w", padx=25)
+        ctk.CTkFrame(sidebar, height=2, fg_color=P["stroke"]).pack(
+            fill="x", padx=22, pady=(27, 24))
+        self._nav(sidebar, "◉   Generator", selected=True)
+        self._nav(sidebar, "◇   Privacy by design", selected=False)
+        ctk.CTkFrame(sidebar, fg_color="transparent").pack(expand=True)
+        ctk.CTkFrame(sidebar, width=166, height=1,
+                     fg_color=P["stroke"]).pack(pady=(0, 19))
+        self._lbl(sidebar, "●   OFFLINE & SECURE", 10, "green", "bold").pack(
+            anchor="w", padx=23)
+        self._lbl(sidebar, "No account · No tracking", 9, "muted").pack(
+            anchor="w", padx=23, pady=(8, 29))
+
+        main = ctk.CTkScrollableFrame(self.layout, corner_radius=25,
+                                      fg_color=P["surface"],
+                                      border_width=1, border_color=P["stroke"],
+                                      scrollbar_button_color=P["stroke"])
+        main.pack(fill="both", expand=True)
+        content = ctk.CTkFrame(main, fg_color="transparent")
+        content.pack(fill="both", expand=True, padx=27, pady=25)
+
+        top = ctk.CTkFrame(content, fg_color="transparent")
         top.pack(fill="x")
-        label(top, "YOUR NEW PASSWORD", 9, "muted", True,
-              bg=C["panel"]).pack(side="left")
-        label(top, "●  CRYPTOGRAPHIC RNG", 9, "cyan", True,
-              bg=C["panel"]).pack(side="right")
-        row = tk.Frame(password_card, bg=C["panel"])
-        row.pack(fill="x", pady=(14, 14))
-        self.password_entry = tk.Entry(
-            row, textvariable=self.password, readonlybackground=C["panel"],
-            bg=C["panel"], fg=C["text"], insertbackground=C["text"],
-            font=("Consolas", 22, "bold"), relief="flat", bd=0,
-            state="readonly", show="")
-        self.password_entry.pack(side="left", fill="x", expand=True)
-        self.visibility_button = button(row, "HIDE", self._toggle_visibility)
-        self.visibility_button.configure(font=("Segoe UI", 9, "bold"), padx=12, pady=7)
-        self.visibility_button.pack(side="right", padx=(12, 0))
+        self._lbl(top, "SECURITY  /  GENERATOR", 10, "purple", "bold").pack(
+            side="left")
+        badge = ctk.CTkFrame(top, fg_color=P["inner"], corner_radius=50)
+        badge.pack(side="right")
+        self._lbl(badge, "●  PRIVATE SESSION", 10, "green", "bold").pack(
+            padx=14, pady=7)
+        self._lbl(content, "Your password. Your control.", 26,
+                  weight="bold").pack(anchor="w", pady=(13, 4))
+        self._lbl(content, "Generate strong passwords locally — no cloud, no history.",
+                  11, "muted").pack(anchor="w", pady=(0, 21))
 
-        meter_header = tk.Frame(password_card, bg=C["panel"])
-        meter_header.pack(fill="x")
-        label(meter_header, "Estimated strength", 9, "muted",
-              bg=C["panel"]).pack(side="left")
-        self.strength_label = label(meter_header, "—", 10, "green", True,
-                                    bg=C["panel"])
-        self.strength_label.pack(side="right")
-        self.meter = tk.Canvas(password_card, height=7, bg=C["line"],
-                               highlightthickness=0, bd=0)
-        self.meter.pack(fill="x", pady=(9, 0))
-        self.meter.bind("<Configure>", lambda _event: self._update_meter())
+        card = self._island(content)
+        self._lbl(card, "GENERATED PASSWORD", 10, "muted", "bold").pack(
+            anchor="w", padx=21, pady=(19, 7))
+        password_row = ctk.CTkFrame(card, fg_color="transparent")
+        password_row.pack(fill="x", padx=18, pady=(0, 12))
+        self.output = ctk.CTkEntry(password_row, textvariable=self.password,
+                                    height=55, corner_radius=15,
+                                    fg_color=P["inner"], border_width=0,
+                                    text_color=P["text"], show="",
+                                    font=ctk.CTkFont(family="Consolas", size=22,
+                                                     weight="bold"))
+        self.output.pack(side="left", fill="x", expand=True)
+        self.output.configure(state="readonly")
+        self.eye = ctk.CTkButton(password_row, text="HIDE", width=70, height=48,
+                                  corner_radius=14, command=self._toggle_visibility,
+                                  fg_color=P["inner"], hover_color=P["stroke"],
+                                  text_color=P["text"])
+        self.eye.pack(side="left", padx=(10, 0))
+        strength = ctk.CTkFrame(card, fg_color="transparent")
+        strength.pack(fill="x", padx=21, pady=(0, 6))
+        self._lbl(strength, "Estimated strength", 11, "muted").pack(side="left")
+        self.strength = self._lbl(strength, "...", 11, "green", "bold")
+        self.strength.pack(side="right")
+        self.meter = ctk.CTkProgressBar(card, height=8, corner_radius=6,
+                                        progress_color=P["green"],
+                                        fg_color=P["stroke"])
+        self.meter.pack(fill="x", padx=21, pady=(0, 21))
 
-        controls = tk.Frame(body, bg=C["panel"], padx=22, pady=18,
-                            highlightthickness=1,
-                            highlightbackground=C["line"])
-        controls.pack(fill="x", pady=(16, 0))
-        line = tk.Frame(controls, bg=C["panel"])
-        line.pack(fill="x")
-        label(line, "Password length", 12, "text", True,
-              bg=C["panel"]).pack(side="left")
-        length_badge = tk.Frame(line, bg=C["panel2"], padx=15, pady=5)
-        length_badge.pack(side="right")
-        label(length_badge, "", 13, "cyan", True,
-              bg=C["panel2"], textvariable=self.length).pack()
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure("Secure.Horizontal.TScale", background=C["panel"],
-                        troughcolor=C["line"], sliderlength=18,
-                        sliderthickness=16)
-        ttk.Scale(controls, from_=MIN_LENGTH, to=MAX_LENGTH,
-                  value=15, orient="horizontal", style="Secure.Horizontal.TScale",
-                  command=self._on_length).pack(fill="x", pady=(12, 7))
-        ends = tk.Frame(controls, bg=C["panel"])
-        ends.pack(fill="x")
-        label(ends, str(MIN_LENGTH) + " characters", 9, "muted",
-              bg=C["panel"]).pack(side="left")
-        label(ends, str(MAX_LENGTH) + " characters", 9, "muted",
-              bg=C["panel"]).pack(side="right")
-        tk.Frame(controls, height=1, bg=C["line"]).pack(fill="x", pady=15)
-        label(controls, "Character sets", 12, "text", True,
-              bg=C["panel"]).pack(anchor="w", pady=(0, 11))
-        grid = tk.Frame(controls, bg=C["panel"])
-        grid.pack(fill="x")
-        options = [
+        settings = self._island(content, pady=(16, 0))
+        head = ctk.CTkFrame(settings, fg_color="transparent")
+        head.pack(fill="x", padx=21, pady=(18, 8))
+        self._lbl(head, "Password length", 13, weight="bold").pack(side="left")
+        chip = ctk.CTkFrame(head, fg_color=P["inner"], corner_radius=12)
+        chip.pack(side="right")
+        self._lbl(chip, "", 15, "purple", "bold",
+                  textvariable=self.length).pack(padx=17, pady=7)
+        self.slider = ctk.CTkSlider(settings, from_=MIN_LENGTH, to=MAX_LENGTH,
+                                     number_of_steps=5,
+                                     command=self._on_length,
+                                     button_color=P["purple"],
+                                     button_hover_color=P["purple_hover"],
+                                     progress_color=P["purple"],
+                                     fg_color=P["stroke"], height=20)
+        self.slider.set(15)
+        self.slider.pack(fill="x", padx=24, pady=10)
+        limits = ctk.CTkFrame(settings, fg_color="transparent")
+        limits.pack(fill="x", padx=24)
+        self._lbl(limits, "10 characters", 10, "muted").pack(side="left")
+        self._lbl(limits, "15 characters", 10, "muted").pack(side="right")
+        ctk.CTkFrame(settings, height=1, fg_color=P["stroke"]).pack(
+            fill="x", padx=21, pady=(19, 13))
+        self._lbl(settings, "Include characters", 13, weight="bold").pack(
+            anchor="w", padx=21, pady=(0, 9))
+
+        grid = ctk.CTkFrame(settings, fg_color="transparent")
+        grid.pack(fill="x", padx=17, pady=(0, 18))
+        groups = (
             ("lowercase", "Lowercase letters", "a–z"),
             ("uppercase", "Uppercase letters", "A–Z"),
             ("digits", "Numbers", "0–9"),
-            ("symbols", "Special characters", "! @ # $"),
-        ]
-        for n, (key, title, detail) in enumerate(options):
-            item = tk.Frame(grid, bg=C["panel2"], padx=9, pady=7)
-            item.grid(row=n // 2, column=n % 2, sticky="ew", padx=4, pady=4)
-            cb = tk.Checkbutton(item, text=title, variable=self.options[key],
-                                command=self._on_option, bg=C["panel2"],
-                                fg=C["text"], selectcolor=C["panel2"],
-                                activebackground=C["panel2"],
-                                activeforeground=C["text"],
-                                highlightthickness=0, bd=0,
-                                font=("Segoe UI", 10), cursor="hand2")
-            cb.pack(side="left")
-            label(item, detail, 9, "muted",
-                  bg=C["panel2"]).pack(side="right")
-        grid.columnconfigure(0, weight=1, uniform="options")
-        grid.columnconfigure(1, weight=1, uniform="options")
+            ("symbols", "Special symbols", "! @ #"),
+        )
+        for n, (key, title, detail) in enumerate(groups):
+            box = ctk.CTkFrame(grid, corner_radius=15, fg_color=P["inner"])
+            box.grid(row=n // 2, column=n % 2, sticky="ew", padx=4, pady=4)
+            toggle = ctk.CTkCheckBox(
+                box, text=title, variable=self.options[key],
+                command=self._update_meter, checkbox_width=20,
+                checkbox_height=20, corner_radius=6,
+                fg_color=P["purple"], hover_color=P["purple_hover"],
+                border_color=P["stroke"], text_color=P["text"],
+                font=ctk.CTkFont("Segoe UI", 11))
+            toggle.pack(side="left", padx=12, pady=14)
+            self._lbl(box, detail, 10, "muted").pack(side="right", padx=12)
+        grid.columnconfigure(0, weight=1, uniform="cols")
+        grid.columnconfigure(1, weight=1, uniform="cols")
 
-        actions = tk.Frame(body, bg=C["bg"])
+        actions = ctk.CTkFrame(content, fg_color="transparent")
         actions.pack(fill="x", pady=(17, 0))
-        button(actions, "✦  GENERATE PASSWORD", self._generate, True).pack(
-            side="left", fill="x", expand=True)
-        button(actions, "⧉  COPY", self._copy).pack(side="left", padx=(10, 0))
-        label(body, "", 9, "muted", textvariable=self.status,
-              wraplength=560, justify="left").pack(anchor="w", pady=(15, 0))
-        label(body, "TIP  Use Ctrl+G to generate  •  Ctrl+C to copy",
-              9, "muted").pack(anchor="w", pady=(7, 0))
+        ctk.CTkButton(actions, text="✦   GENERATE PASSWORD",
+                      height=53, corner_radius=17, command=self._generate,
+                      fg_color=P["purple"], hover_color=P["purple_hover"],
+                      text_color="#1E1535",
+                      font=ctk.CTkFont("Segoe UI", 12, "bold")).pack(
+                          side="left", fill="x", expand=True)
+        ctk.CTkButton(actions, text="COPY", width=115, height=53,
+                      corner_radius=17, command=self._copy,
+                      fg_color=P["inner"], hover_color=P["stroke"],
+                      text_color=P["text"],
+                      font=ctk.CTkFont("Segoe UI", 12, "bold")).pack(
+                          side="left", padx=(10, 0))
+        self._lbl(content, "", 10, "muted", textvariable=self.status,
+                  wraplength=600).pack(anchor="w", pady=(13, 0))
+        self._lbl(content, "Ctrl+G: Generate    ·    Ctrl+C: Copy",
+                  10, "muted").pack(anchor="w", pady=(8, 8))
 
-    def _make_titlebar(self, parent):
-        """Draw the violet-glass concept #2 with working window controls."""
-        bar = tk.Frame(parent, bg="#19142F", height=52,
-                       highlightthickness=1, highlightbackground="#61449A")
-        bar.pack(side="top", fill="x")
+    def _island(self, parent, pady=0):
+        island = ctk.CTkFrame(parent, corner_radius=24,
+                              fg_color=P["island"], border_width=1,
+                              border_color=P["stroke"])
+        island.pack(fill="x", pady=pady)
+        return island
+
+    def _nav(self, parent, title, selected=False):
+        frame = ctk.CTkFrame(parent, corner_radius=13,
+                             fg_color=P["inner"] if selected else "transparent")
+        frame.pack(fill="x", padx=15, pady=4)
+        self._lbl(frame, title, 11, "purple" if selected else "muted",
+                  "bold" if selected else "normal").pack(
+                      anchor="w", padx=13, pady=14)
+
+    def _titlebar(self, parent):
+        bar = ctk.CTkFrame(parent, height=59, corner_radius=23,
+                            fg_color=P["title"], border_width=1,
+                            border_color=P["stroke"])
+        bar.pack(fill="x")
         bar.pack_propagate(False)
-
-        icon = tk.Canvas(bar, width=35, height=35, bg="#19142F",
-                         bd=0, highlightthickness=0)
-        icon.pack(side="left", padx=(18, 12), pady=8)
-        # Minimal lavender padlock icon, vector-drawn and resolution-independent.
-        icon.create_arc(10, 3, 26, 22, start=0, extent=180,
-                        outline="#BE9BFF", width=3, style="arc")
-        icon.create_rectangle(7, 16, 29, 32, fill="#392761",
-                              outline="#BE9BFF", width=2)
-        icon.create_oval(16, 22, 20, 26, fill="#E7D7FF", outline="")
-        icon.create_rectangle(17, 25, 19, 29, fill="#E7D7FF", outline="")
-        brand = tk.Frame(bar, bg="#19142F")
-        brand.pack(side="left")
-        name = label(brand, "SecurePass", 13, "text", True, bg="#19142F")
-        name.pack(side="left")
-        version = label(brand, " 2.3", 13, "cyan", True, bg="#19142F")
+        icon = ctk.CTkFrame(bar, width=36, height=36, corner_radius=12,
+                             fg_color=P["inner"])
+        icon.pack(side="left", padx=(15, 11))
+        icon.pack_propagate(False)
+        symbol = self._lbl(icon, "♙", 24, "purple", "bold")
+        symbol.pack(expand=True)
+        logo = self._lbl(bar, "SecurePass", 14, weight="bold")
+        logo.pack(side="left")
+        version = self._lbl(bar, "  2.4", 14, "purple", "bold")
         version.pack(side="left")
-        divider = label(brand, "   │   ", 11, "muted", bg="#19142F")
-        divider.pack(side="left")
-        sub = label(brand, "Password Studio", 10, "muted", bg="#19142F")
-        sub.pack(side="left")
-        buttons = tk.Frame(bar, bg="#19142F")
-        buttons.pack(side="right", fill="y")
-        for glyph, command, hover in (
-            ("—", self._minimize, "#2B2545"),
-            ("□", self._toggle_maximize, "#2B2545"),
-            ("×", self.destroy, "#C74C8A"),
+        name = self._lbl(bar, "   │   Password Studio", 11, "muted")
+        name.pack(side="left")
+        controls = ctk.CTkFrame(bar, fg_color="transparent")
+        controls.pack(side="right", padx=9)
+        for text, fn, hover in (
+            ("—", self._minimize, P["inner"]),
+            ("□", self._toggle_maximize, P["inner"]),
+            ("×", self.destroy, "#9E3759"),
         ):
-            b = tk.Label(buttons, text=glyph, bg="#19142F", fg=C["text"],
-                         width=5, font=("Segoe UI", 13), cursor="hand2")
-            b.pack(side="left", fill="y")
-            b.bind("<Button-1>", lambda event, fn=command: fn())
-            b.bind("<Enter>", lambda event, w=b, col=hover: w.configure(bg=col))
-            b.bind("<Leave>", lambda event, w=b: w.configure(bg="#19142F"))
-        for widget in (bar, icon, brand, name, version, divider, sub):
+            ctk.CTkButton(controls, text=text, width=40, height=38,
+                          corner_radius=12, command=fn, fg_color="transparent",
+                          hover_color=hover, text_color=P["text"],
+                          font=ctk.CTkFont("Segoe UI", 17)).pack(
+                              side="left", padx=2)
+        for widget in (bar, icon, symbol, logo, version, name):
             widget.bind("<ButtonPress-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._drag)
-            widget.bind("<Double-Button-1>", lambda _event: self._toggle_maximize())
-        tk.Frame(parent, height=2, bg="#7042B8").pack(side="top", fill="x")
+            widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())
 
     def _start_drag(self, event):
-        if self._maximized:
-            return
-        self._drag_offset = (event.x_root - self.winfo_x(),
-                             event.y_root - self.winfo_y())
+        if not self._maximized:
+            self._drag_offset = (event.x_root - self.winfo_x(),
+                                 event.y_root - self.winfo_y())
 
     def _drag(self, event):
         if self._maximized or self._drag_offset is None:
             return
-        x = event.x_root - self._drag_offset[0]
-        y = event.y_root - self._drag_offset[1]
-        self.geometry(f"+{x}+{y}")
+        self.geometry(f"+{event.x_root - self._drag_offset[0]}+"
+                      f"{event.y_root - self._drag_offset[1]}")
 
     def _toggle_maximize(self):
-        if not self._maximized:
-            self._restore_geometry = self.geometry()
-            self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight()}+0+0")
-            self._maximized = True
-        else:
-            if self._restore_geometry:
-                self.geometry(self._restore_geometry)
+        if self._maximized:
+            self.geometry(self._restore_geometry)
             self._maximized = False
+        else:
+            self._restore_geometry = self.geometry()
+            self.geometry(f"{self.winfo_screenwidth()}x"
+                          f"{self.winfo_screenheight()}+0+0")
+            self._maximized = True
 
     def _minimize(self):
-        # Tk cannot iconify an overrideredirect window without temporarily
-        # restoring window-manager ownership.
         self.overrideredirect(False)
         self.iconify()
-        self.bind("<Map>", self._restore_chrome_after_map, add="+")
+        self.bind("<Map>", self._restore_after_map, add="+")
 
-    def _restore_chrome_after_map(self, _event):
-        if self.state() == "normal" and self._custom_chrome:
+    def _restore_after_map(self, _event):
+        if self.state() == "normal" and self._frameless:
             self.after(10, lambda: self.overrideredirect(True))
             self.after(20, self._show_on_taskbar)
             self.unbind("<Map>")
 
     def _show_on_taskbar(self):
-        # Windows extended styles ensure frameless Tk windows get a taskbar icon.
         if sys.platform != "win32":
             return
         try:
             import ctypes
-            from ctypes import wintypes
             user32 = ctypes.windll.user32
             hwnd = user32.GetParent(self.winfo_id())
-            GWL_EXSTYLE = -20
-            WS_EX_APPWINDOW = 0x00040000
-            WS_EX_TOOLWINDOW = 0x00000080
-            get_style = user32.GetWindowLongW
-            set_style = user32.SetWindowLongW
-            style = get_style(hwnd, GWL_EXSTYLE)
-            set_style(hwnd, GWL_EXSTYLE,
-                      (style & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW)
+            exstyle = user32.GetWindowLongW(hwnd, -20)
+            user32.SetWindowLongW(hwnd, -20,
+                                 (exstyle & ~0x00000080) | 0x00040000)
         except (OSError, AttributeError):
             pass
 
     def _on_length(self, value):
-        self.length.set(max(MIN_LENGTH, min(MAX_LENGTH, round(float(value)))))
-        self._update_meter()
-
-    def _on_option(self):
+        self.length.set(int(round(float(value))))
         self._update_meter()
 
     def _toggle_visibility(self):
         self.visible = not self.visible
-        self.password_entry.configure(show="" if self.visible else "●")
-        self.visibility_button.configure(text="HIDE" if self.visible else "SHOW")
+        self.output.configure(state="normal", show="" if self.visible else "●")
+        self.output.configure(state="readonly")
+        self.eye.configure(text="HIDE" if self.visible else "SHOW")
 
     def _update_meter(self):
-        enabled = [chars for key, chars in CHARACTER_GROUPS.items()
-                   if self.options[key].get()]
-        pool = sum(len(chars) for chars in enabled)
+        chars = [group for name, group in CHARACTER_GROUPS.items()
+                 if self.options[name].get()]
+        pool = sum(map(len, chars))
         bits = self.length.get() * math.log2(pool) if pool > 1 else 0
         if bits >= 80:
-            word, color = "EXCELLENT", C["green"]
+            strength, color = "EXCELLENT", P["green"]
         elif bits >= 60:
-            word, color = "STRONG", C["cyan"]
+            strength, color = "STRONG", P["purple"]
         elif bits >= 40:
-            word, color = "MODERATE", C["amber"]
+            strength, color = "MODERATE", P["yellow"]
         else:
-            word, color = "WEAK", C["red"]
-        self.strength_label.configure(text=f"{word}  ·  ~{bits:.0f} bits",
-                                      fg=color)
-        self.meter.delete("all")
-        width = self.meter.winfo_width()
-        if width > 1:
-            self.meter.create_rectangle(0, 0,
-                max(0, min(width, width * bits / 90)), 7,
-                fill=color, outline="")
+            strength, color = "WEAK", P["red"]
+        self.strength.configure(text=f"{strength}   ·   ~{bits:.0f} bits",
+                                 text_color=color)
+        self.meter.configure(progress_color=color)
+        self.meter.set(min(1.0, bits / 95))
 
     def _generate(self):
         try:
             self.password.set(generate_password(
                 self.length.get(),
-                **{key: value.get() for key, value in self.options.items()}))
-        except (ValueError, TypeError) as exc:
-            self.status.set(str(exc))
+                **{name: value.get() for name, value in self.options.items()}))
+        except (ValueError, TypeError) as err:
+            self.status.set(str(err))
             return
         self._update_meter()
-        self.status.set("✓  Generated with Python secrets. Nothing was saved.")
+        self.status.set("✓  Cryptographically generated locally. Nothing saved.")
 
     def _copy(self):
         value = self.password.get()
         if not value:
-            self.status.set("Generate a password before copying.")
+            self.status.set("Generate a password first.")
             return
         self.clipboard_clear()
         self.clipboard_append(value)
         self.update_idletasks()
-        if self.copy_after_id is not None:
-            self.after_cancel(self.copy_after_id)
-        self.copy_after_id = self.after(30_000, lambda: self._clear_clipboard(value))
-        self.status.set("✓  Copied. Auto-clear in 30 seconds if still unchanged.")
+        if self._clear_clipboard_id:
+            self.after_cancel(self._clear_clipboard_id)
+        self._clear_clipboard_id = self.after(
+            30000, lambda: self._clear_clipboard(value))
+        self.status.set("Copied. Clipboard clears in 30 seconds if unchanged.")
 
     def _clear_clipboard(self, expected):
-        self.copy_after_id = None
+        self._clear_clipboard_id = None
         try:
             if self.clipboard_get() == expected:
                 self.clipboard_clear()
-                self.status.set("Clipboard cleared after 30 seconds.")
+                self.status.set("Clipboard cleared.")
         except tk.TclError:
             pass
+
 
 if __name__ == "__main__":
     SecurePassApp().mainloop()

@@ -1,11 +1,14 @@
-# SecurePass 2.4 — Island Edition
+# SecurePass 2.5 — Island Edition
 
 A secure, offline password generator for Windows with a **rounded floating-island interface** and the approved minimalist purple-lock app icon.
 
 ## Install on Windows
-Download **SecurePass-Setup.exe** from the [2.4 release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.4.0) after the [Windows build](https://github.com/samieian/Samieian/actions/workflows/securepass-windows.yml) has successfully finished. Double-click the installer. No Python or CMD needed to launch the installed app.
+Download **SecurePass-Setup.exe** from the [2.5 release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.5.0) after the [Windows build](https://github.com/samieian/Samieian/actions/workflows/securepass-windows.yml) has successfully finished. Double-click the installer. No Python or CMD needed to launch the installed app.
 
 ## What's new
+- Smooth meter interpolation, animated glow on generation, animated private-session indicator and button feedback.
+- Refreshed vector minimize/maximize/close icons with glowing hover hit targets.
+- Optional **Motion** switch to disable decorative animations, without affecting secure generation.
 - Rounded floating title bar, cards, buttons, selection tiles and navigation.
 - Sharper lavender/purple color system and refreshed minimalist padlock icon.
 - Password generation: **10–15 characters**, cryptographically secure `secrets`.

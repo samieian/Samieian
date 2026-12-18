@@ -1,26 +1,38 @@
-"""Generate the approved concept 2 lock icon for Windows builds."""
+"""Generate the matching SecurePass Island Edition icon (all sizes)."""
 from PIL import Image, ImageDraw
 
 SIZE = 256
-S = 4
-img = Image.new("RGBA", (SIZE*S, SIZE*S), (0, 0, 0, 0))
-d = ImageDraw.Draw(img)
-def b(v): return int(v*S)
-d.rounded_rectangle((b(9), b(9), b(247), b(247)), radius=b(57),
-                    fill="#15112E", outline="#7856C8", width=b(3))
-d.rounded_rectangle((b(13), b(13), b(243), b(243)), radius=b(54),
-                    outline="#3B2C66", width=b(3))
-# Thick rounded shackle in purple
-d.arc((b(82), b(47), b(174), b(169)), 180, 360,
-      fill="#BC9AFF", width=b(19))
-d.line((b(82), b(113), b(82), b(157)), fill="#BC9AFF", width=b(19))
-d.line((b(174), b(113), b(174), b(157)), fill="#BC9AFF", width=b(19))
-# Face and inset
-d.rounded_rectangle((b(57), b(127), b(199), b(214)), radius=b(22),
-                    fill="#36245D", outline="#AB80FF", width=b(10))
-d.ellipse((b(116), b(152), b(140), b(176)), fill="#E9D7FF")
-d.rounded_rectangle((b(123), b(165), b(133), b(192)), radius=b(4), fill="#E9D7FF")
-img = img.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-img.save("SecurePass.ico", sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-img.save("SecurePass-icon.png")
+SCALE = 4
+W = SIZE * SCALE
+im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+
+def s(x): return round(x * SCALE)
+
+# Rounded midnight tile and a restrained lavender outline.
+d.rounded_rectangle((s(9), s(9), s(247), s(247)), radius=s(65),
+                    fill="#15112E", outline="#6B509E", width=s(3))
+d.rounded_rectangle((s(19), s(19), s(237), s(237)), radius=s(57),
+                    outline="#34274F", width=s(2))
+
+# Thick anti-aliased shackle with a strong silhouette at 16 px.
+d.arc((s(78), s(51), s(178), s(165)), start=0, end=180,
+      fill="#C5A5FF", width=s(21))
+d.line((s(78), s(108), s(78), s(150)), fill="#C5A5FF", width=s(21))
+d.line((s(178), s(108), s(178), s(150)), fill="#C5A5FF", width=s(21))
+
+# Soft purple lock body and inset highlight.
+d.rounded_rectangle((s(55), s(125), s(201), s(213)), radius=s(25),
+                    fill="#38265F", outline="#C5A5FF", width=s(9))
+d.line((s(79), s(137), s(175), s(137)), fill="#7350B2", width=s(3))
+d.ellipse((s(116), s(151), s(140), s(175)), fill="#F0E7FF")
+d.rounded_rectangle((s(123), s(166), s(133), s(192)),
+                    radius=s(5), fill="#F0E7FF")
+
+im = im.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+im.save("SecurePass.ico", sizes=[
+    (16, 16), (24, 24), (32, 32), (48, 48),
+    (64, 64), (128, 128), (256, 256)
+])
+im.save("SecurePass-icon.png")
 print("Generated SecurePass.ico and SecurePass-icon.png")

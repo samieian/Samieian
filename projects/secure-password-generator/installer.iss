@@ -1,5 +1,5 @@
 #define AppName "SecurePass"
-#define AppVersion "2.2.0"
+#define AppVersion "2.3.0"
 #define AppPublisher "Samieian"
 #define AppExeName "SecurePass.exe"
 
@@ -16,6 +16,8 @@ OutputBaseFilename=SecurePass-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=SecurePass.ico
+UninstallDisplayIcon={app}\SecurePass.exe
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 UninstallDisplayName=SecurePass

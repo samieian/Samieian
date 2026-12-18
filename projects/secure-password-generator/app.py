@@ -1,7 +1,8 @@
-"""SecurePass 2.6.1 — motion-rich floating-island password studio."""
+"""SecurePass 2.6.2 — motion-rich floating-island password studio."""
 from __future__ import annotations
 
 import math
+import os
 import sys
 import tkinter as tk
 
@@ -26,8 +27,18 @@ class SecurePassApp(ctk.CTk):
     """Self-contained desktop UI. Passwords are never stored or transmitted."""
 
     def __init__(self):
+        # Give Windows one stable application identity before the first window
+        # is created, so the taskbar icon is not repeatedly regrouped.
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                    "Samieian.SecurePass.Desktop")
+            except (OSError, AttributeError):
+                pass
         super().__init__()
-        self.title("SecurePass 2.6.1 | Password Studio")
+        self._set_app_icon()
+        self.title("SecurePass 2.6.2 | Password Studio")
         self.geometry("1020x790")
         self.minsize(890, 720)
         self.configure(fg_color=P["bg"])
@@ -67,6 +78,16 @@ class SecurePassApp(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._quit)
         self.bind("<Control-g>", lambda _event: self._generate())
         self.bind("<Control-c>", lambda _event: self._copy())
+
+    def _set_app_icon(self):
+        """Use a persistent Windows icon, including inside PyInstaller builds."""
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        icon_path = os.path.join(base, "SecurePass.ico")
+        if sys.platform == "win32" and os.path.isfile(icon_path):
+            try:
+                self.iconbitmap(default=icon_path)
+            except tk.TclError:
+                pass
 
     def _lbl(self, parent, text, size=12, color="text", weight="normal", **kwargs):
         return ctk.CTkLabel(parent, text=text, text_color=P.get(color, color),
@@ -280,10 +301,9 @@ class SecurePassApp(ctk.CTk):
             light_image=brand_image, dark_image=brand_image, size=(29, 29))
         lock = ctk.CTkLabel(icon, text="", image=self._brand_image)
         lock.pack(expand=True)
-        # Never bind movement or visual transitions to the brand icon.
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
-        version = self._lbl(bar, "  2.6.1", 14, "purple", "bold")
+        version = self._lbl(bar, "  2.6.2", 14, "purple", "bold")
         version.pack(side="left")
         name = self._lbl(bar, "   │   Password Studio", 11, "muted")
         name.pack(side="left")
@@ -296,7 +316,7 @@ class SecurePassApp(ctk.CTk):
             ("close", self._quit),
         ):
             self._window_control(controls, kind, action)
-        for widget in (bar, logo, version, name):
+        for widget in (bar, icon, lock, logo, version, name):
             widget.bind("<ButtonPress-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._drag)
             widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())
@@ -330,10 +350,13 @@ class SecurePassApp(ctk.CTk):
             corner_radius=20, fg_color=P["title"], hover=False,
             command=command, border_width=0)
         control.pack(side="left", padx=3)
-        # Keep icon assets and their parent background completely static.
-        # Repeated redraws of CTkImage via animated colors can cause visible
-        # flickering/jumping on some Windows DPI scaling configurations.
-        # Buttons remain clickable, but no icon animation is applied.
+        # Restore the original titlebar control hover animations;
+        # the user's issue is the app/taskbar icon, not these controls.
+        shade = "#973D69" if kind == "close" else "#493765"
+        control.bind("<Enter>", lambda _event, widget=control, target=shade:
+                     self._tween_widget(widget, "fg_color", target))
+        control.bind("<Leave>", lambda _event, widget=control:
+                     self._tween_widget(widget, "fg_color", P["title"]))
         return control
 
     def _tween_widget(self, widget, option, target):
@@ -479,7 +502,7 @@ class SecurePassApp(ctk.CTk):
     def _restore_after_map(self, _event):
         if self.state() == "normal" and self._frameless:
             self.after(10, lambda: self.overrideredirect(True))
-            self.after(20, self._show_on_taskbar)
+            # Avoid repeatedly rewriting Windows extended styles on restore.
             self.unbind("<Map>")
 
     def _show_on_taskbar(self):

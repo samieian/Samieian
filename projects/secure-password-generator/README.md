@@ -1,10 +1,10 @@
-# 🔐 SecurePass 2.2 — Windows Installer
+# 🔐 SecurePass 2.3 — Windows Installer
 
 SecurePass generates cryptographically random **10–15 character passwords** with a premium dark GUI. It operates entirely offline, requires no network access and stores no password history.
 
 ## Install like a normal Windows app
 
-Download the native installer from **[SecurePass 2.2.0 GitHub Release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.2.0)**.
+Download the native installer from **[SecurePass 2.3.0 GitHub Release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.3.0)**.
 Choose `SecurePass-Setup.exe` (not a ZIP), double-click, follow the setup wizard, and launch from the Windows Start Menu.
 
 The installation is per-user (no administrator permission required). A desktop shortcut is optional, and the installer registers an uninstall entry in Windows Apps settings. No Python or command prompt is needed to run it.
@@ -20,6 +20,11 @@ If Python is installed on Windows, double-click `SecurePass.pyw` in the same fol
 ## Building the EXE yourself (optional)
 
 Double-click `build_windows.bat`. This automatically installs PyInstaller and creates `dist\SecurePass.exe` on your Windows computer. Building is optional if you download the Actions artifact.
+
+## Selected design: concept 2 — Violet Glass
+- Purple glass-like custom title bar with icon, drag, minimize, maximize/restore and close on Windows.
+- Matching minimal purple lock icon embedded into the Windows application and installer.
+- The program remains fully offline. The title bar is custom Tkinter chrome; some native Windows snapping and resizing behavior may differ from standard windows.
 
 ## Features
 - Cryptographic randomness: Python `secrets`.

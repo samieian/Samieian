@@ -1,9 +1,11 @@
-"""SecurePass 2.5 — animated floating-island password studio."""
+"""SecurePass 2.6 — motion-rich floating-island password studio."""
 from __future__ import annotations
 
 import math
 import sys
 import tkinter as tk
+
+from PIL import Image, ImageDraw
 
 import customtkinter as ctk
 
@@ -25,7 +27,7 @@ class SecurePassApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        self.title("SecurePass 2.5 | Password Studio")
+        self.title("SecurePass 2.6 | Password Studio")
         self.geometry("1020x790")
         self.minsize(890, 720)
         self.configure(fg_color=P["bg"])
@@ -43,6 +45,11 @@ class SecurePassApp(ctk.CTk):
         self._glow_animation_id = None
         self._indicator_animation_id = None
         self._password_animation_id = None
+        self._scroll_animation_id = None
+        self._scroll_target = 0.0
+        self._scroll_position = 0.0
+        self._tweens = {}
+        self._titlebar_images = []
         self._meter_current = 0.0
         self._meter_target = 0.0
         self._generated_value = ""
@@ -53,6 +60,7 @@ class SecurePassApp(ctk.CTk):
             self.overrideredirect(True)
             self.after(100, self._show_on_taskbar)
         self._build()
+        self._setup_smooth_scroll()
         self._generate()
         self.after(120, self._intro)
         self.after(850, self._pulse_indicator)
@@ -96,11 +104,13 @@ class SecurePassApp(ctk.CTk):
         self._lbl(sidebar, "No account · No tracking", 9, "muted").pack(
             anchor="w", padx=23, pady=(8, 29))
 
-        main = ctk.CTkScrollableFrame(self.layout, corner_radius=25,
+        main = ctk.CTkScrollableFrame(self.layout, corner_radius=29,
                                       fg_color=P["surface"],
                                       border_width=1, border_color=P["stroke"],
-                                      scrollbar_button_color=P["stroke"])
+                                      scrollbar_button_color=P["stroke"],
+                                      scrollbar_button_hover_color=P["purple"])
         main.pack(fill="both", expand=True)
+        self.scroll_panel = main
         content = ctk.CTkFrame(main, fg_color="transparent")
         content.pack(fill="both", expand=True, padx=27, pady=25)
 
@@ -226,14 +236,15 @@ class SecurePassApp(ctk.CTk):
         self.motion_switch.pack(side="right")
 
     def _island(self, parent, pady=0):
-        island = ctk.CTkFrame(parent, corner_radius=24,
+        island = ctk.CTkFrame(parent, corner_radius=29,
                               fg_color=P["island"], border_width=1,
                               border_color=P["stroke"])
         island.pack(fill="x", pady=pady)
+        self._bind_card_hover(island)
         return island
 
     def _nav(self, parent, title, selected=False):
-        frame = ctk.CTkFrame(parent, corner_radius=13,
+        frame = ctk.CTkFrame(parent, corner_radius=18,
                              fg_color=P["inner"] if selected else "transparent")
         frame.pack(fill="x", padx=15, pady=4)
         self._lbl(frame, title, 11, "purple" if selected else "muted",
@@ -262,7 +273,7 @@ class SecurePassApp(ctk.CTk):
         lock.create_line(15, 22, 15, 25, fill=P["purple"], width=2)
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
-        version = self._lbl(bar, "  2.4", 14, "purple", "bold")
+        version = self._lbl(bar, "  2.6", 14, "purple", "bold")
         version.pack(side="left")
         name = self._lbl(bar, "   │   Password Studio", 11, "muted")
         name.pack(side="left")

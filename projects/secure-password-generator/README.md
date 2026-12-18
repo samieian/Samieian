@@ -1,43 +1,29 @@
-# 🔐 SecurePass 2.3 — Windows Installer
+# SecurePass 2.4 — Island Edition
 
-SecurePass generates cryptographically random **10–15 character passwords** with a premium dark GUI. It operates entirely offline, requires no network access and stores no password history.
+A secure, offline password generator for Windows with a **rounded floating-island interface** and the approved minimalist purple-lock app icon.
 
-## Install like a normal Windows app
+## Install on Windows
+Download **SecurePass-Setup.exe** from the [2.4 release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.4.0) after the [Windows build](https://github.com/samieian/Samieian/actions/workflows/securepass-windows.yml) has successfully finished. Double-click the installer. No Python or CMD needed to launch the installed app.
 
-Download the native installer from **[SecurePass 2.3.0 GitHub Release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.3.0)**.
-Choose `SecurePass-Setup.exe` (not a ZIP), double-click, follow the setup wizard, and launch from the Windows Start Menu.
+## What's new
+- Rounded floating title bar, cards, buttons, selection tiles and navigation.
+- Sharper lavender/purple color system and refreshed minimalist padlock icon.
+- Password generation: **10–15 characters**, cryptographically secure `secrets`.
+- Four switchable character groups, all enabled groups represented.
+- Estimated entropy indicator (not an absolute guarantee of password strength).
+- Show/hide and copy; automatic clipboard cleanup after 30 seconds if still unchanged and the app remains running.
+- Keyboard: Ctrl+G generate, Ctrl+C copy.
+- No network, accounts, telemetry or password history.
 
-The installation is per-user (no administrator permission required). A desktop shortcut is optional, and the installer registers an uninstall entry in Windows Apps settings. No Python or command prompt is needed to run it.
+## For developers
+```powershell
+py -m pip install customtkinter==5.2.2
+py app.py
+py -m unittest discover -s tests -v
+```
+For packaging, the workflow uses PyInstaller and Inno Setup.
 
-Build workflow: [Build SecurePass Windows Installer](https://github.com/samieian/Samieian/actions/workflows/securepass-windows.yml).
+## Why might Windows SmartScreen warn?
+Microsoft Defender SmartScreen can warn when software has an unknown publisher or insufficient reputation. **An icon, installer design, different filename, or disabling antivirus does not legitimately solve this.** To establish publisher identity, a trusted **Authenticode code-signing certificate** is needed, followed by signing and reputation-building. The workflow supports an optional signing certificate (GitHub repository secrets `WINDOWS_SIGN_PFX_B64` and `WINDOWS_SIGN_PFX_PASSWORD`). A signed build may still prompt SmartScreen until it gains reputation.
 
-The installer and app are not code-signed. Windows SmartScreen may show a publisher warning; verify the source and build before trusting the file.
-
-## Double-click launcher (Python installed)
-
-If Python is installed on Windows, double-click `SecurePass.pyw` in the same folder as `app.py` and `password_generator.py`. The `.pyw` launcher starts the GUI without a console. You can also create a desktop shortcut to that file.
-
-## Building the EXE yourself (optional)
-
-Double-click `build_windows.bat`. This automatically installs PyInstaller and creates `dist\SecurePass.exe` on your Windows computer. Building is optional if you download the Actions artifact.
-
-## Selected design: concept 2 — Violet Glass
-- Purple glass-like custom title bar with icon, drag, minimize, maximize/restore and close on Windows.
-- Matching minimal purple lock icon embedded into the Windows application and installer.
-- The program remains fully offline. The title bar is custom Tkinter chrome; some native Windows snapping and resizing behavior may differ from standard windows.
-
-## Features
-- Cryptographic randomness: Python `secrets`.
-- Four selectable character groups, all enabled groups represented.
-- 10–15 character length control, strength estimate, show/hide.
-- Copy button, clipboard auto-clear after 30 seconds if still unchanged and app is open.
-- Keyboard shortcuts `Ctrl+G`, `Ctrl+C`.
-- Entirely offline, no password history.
-
-## Testing
-
-`py -m unittest discover -s tests -v`
-
-## Security notes
-
-Password strength meter estimates entropy but is not a security guarantee. Fifteen characters is the requested maximum, not a universal best-practice maximum. Clipboard can be read by local software, and cleanup cannot be guaranteed if the application closes early.
+Do not bypass or disable SmartScreen globally. Only install software after verifying its provenance. This project is open-source, and its GitHub Actions build steps can be inspected.

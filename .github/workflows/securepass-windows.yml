@@ -1,4 +1,4 @@
-name: Build SecurePass Windows EXE
+name: Build SecurePass Windows Installer
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
       - ".github/workflows/securepass-windows.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -30,9 +30,35 @@ jobs:
         run: python -m pip install pyinstaller==6.17.0
       - name: Build console-free executable
         run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SecurePass app.py
-      - name: Upload Windows app
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "installer-output\SecurePass-Setup.exe")) { throw "Installer was not produced" }
+      - name: Upload installer build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SecurePass-Windows
-          path: projects/secure-password-generator/dist/SecurePass.exe
+          name: SecurePass-Installer
+          path: projects/secure-password-generator/installer-output/SecurePass-Setup.exe
           if-no-files-found: error
+      - name: Publish direct-download installer in GitHub Releases
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "securepass-v2.2.0"
+          $asset = "installer-output\SecurePass-Setup.exe"
+          gh release view $tag --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --clobber --repo ${{ github.repository }}
+          } else {
+            gh release create $tag $asset --title "SecurePass 2.2.0 — Windows Installer" --notes "Windows installer for SecurePass. Download SecurePass-Setup.exe and double-click to install, create shortcuts, and uninstall via Windows Settings. Runs without Python or a console." --latest=false --target "${{ github.sha }}" --repo ${{ github.repository }}
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

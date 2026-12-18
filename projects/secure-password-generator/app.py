@@ -1,4 +1,4 @@
-"""SecurePass 2.4 — rounded island-style offline password studio."""
+"""SecurePass 2.5 — animated floating-island password studio."""
 from __future__ import annotations
 
 import math
@@ -25,7 +25,7 @@ class SecurePassApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        self.title("SecurePass 2.4 | Password Studio")
+        self.title("SecurePass 2.5 | Password Studio")
         self.geometry("1020x790")
         self.minsize(890, 720)
         self.configure(fg_color=P["bg"])
@@ -38,12 +38,25 @@ class SecurePassApp(ctk.CTk):
         self._restore_geometry = None
         self._maximized = False
         self._clear_clipboard_id = None
+        self._meter_animation_id = None
+        self._intro_animation_id = None
+        self._glow_animation_id = None
+        self._indicator_animation_id = None
+        self._password_animation_id = None
+        self._meter_current = 0.0
+        self._meter_target = 0.0
+        self._generated_value = ""
+        self._reveal_step = 0
+        self._animations_enabled = True
         self._frameless = sys.platform == "win32"
         if self._frameless:
             self.overrideredirect(True)
             self.after(100, self._show_on_taskbar)
         self._build()
         self._generate()
+        self.after(120, self._intro)
+        self.after(850, self._pulse_indicator)
+        self.protocol("WM_DELETE_WINDOW", self._quit)
         self.bind("<Control-g>", lambda _event: self._generate())
         self.bind("<Control-c>", lambda _event: self._copy())
 
@@ -97,8 +110,8 @@ class SecurePassApp(ctk.CTk):
             side="left")
         badge = ctk.CTkFrame(top, fg_color=P["inner"], corner_radius=50)
         badge.pack(side="right")
-        self._lbl(badge, "●  PRIVATE SESSION", 10, "green", "bold").pack(
-            padx=14, pady=7)
+        self.indicator = self._lbl(badge, "●  PRIVATE SESSION", 10, "green", "bold")
+        self.indicator.pack(padx=14, pady=7)
         self._lbl(content, "Your password. Your control.", 26,
                   weight="bold").pack(anchor="w", pady=(13, 4))
         self._lbl(content, "Generate strong passwords locally — no cloud, no history.",
@@ -127,10 +140,12 @@ class SecurePassApp(ctk.CTk):
         self._lbl(strength, "Estimated strength", 11, "muted").pack(side="left")
         self.strength = self._lbl(strength, "...", 11, "green", "bold")
         self.strength.pack(side="right")
+        self.password_card = card
         self.meter = ctk.CTkProgressBar(card, height=8, corner_radius=6,
                                         progress_color=P["green"],
                                         fg_color=P["stroke"])
         self.meter.pack(fill="x", padx=21, pady=(0, 21))
+        self.meter.set(0)
 
         settings = self._island(content, pady=(16, 0))
         head = ctk.CTkFrame(settings, fg_color="transparent")
@@ -183,13 +198,13 @@ class SecurePassApp(ctk.CTk):
 
         actions = ctk.CTkFrame(content, fg_color="transparent")
         actions.pack(fill="x", pady=(17, 0))
-        ctk.CTkButton(actions, text="✦   GENERATE PASSWORD",
+        self.generate_button = ctk.CTkButton(actions, text="✦   GENERATE PASSWORD",
                       height=53, corner_radius=17, command=self._generate,
                       fg_color=P["purple"], hover_color=P["purple_hover"],
                       text_color="#1E1535",
                       font=ctk.CTkFont("Segoe UI", 12, "bold")).pack(
                           side="left", fill="x", expand=True)
-        ctk.CTkButton(actions, text="COPY", width=115, height=53,
+        self.copy_button = ctk.CTkButton(actions, text="COPY", width=115, height=53,
                       corner_radius=17, command=self._copy,
                       fg_color=P["inner"], hover_color=P["stroke"],
                       text_color=P["text"],
@@ -197,8 +212,18 @@ class SecurePassApp(ctk.CTk):
                           side="left", padx=(10, 0))
         self._lbl(content, "", 10, "muted", textvariable=self.status,
                   wraplength=600).pack(anchor="w", pady=(13, 0))
-        self._lbl(content, "Ctrl+G: Generate    ·    Ctrl+C: Copy",
-                  10, "muted").pack(anchor="w", pady=(8, 8))
+        footer = ctk.CTkFrame(content, fg_color="transparent")
+        footer.pack(fill="x", pady=(8, 8))
+        self._lbl(footer, "Ctrl+G: Generate    ·    Ctrl+C: Copy",
+                  10, "muted").pack(side="left")
+        self.motion_switch = ctk.CTkSwitch(
+            footer, text="Motion", width=42, height=20, switch_width=34,
+            switch_height=18, font=ctk.CTkFont("Segoe UI", 10),
+            text_color=P["muted"], fg_color=P["stroke"],
+            progress_color=P["purple"], button_color=P["text"],
+            command=self._toggle_motion)
+        self.motion_switch.select()
+        self.motion_switch.pack(side="right")
 
     def _island(self, parent, pady=0):
         island = ctk.CTkFrame(parent, corner_radius=24,
@@ -242,21 +267,55 @@ class SecurePassApp(ctk.CTk):
         name = self._lbl(bar, "   │   Password Studio", 11, "muted")
         name.pack(side="left")
         controls = ctk.CTkFrame(bar, fg_color="transparent")
-        controls.pack(side="right", padx=9)
-        for text, fn, hover in (
-            ("—", self._minimize, P["inner"]),
-            ("□", self._toggle_maximize, P["inner"]),
-            ("×", self.destroy, "#9E3759"),
+        controls.pack(side="right", padx=11)
+        # Native-like vector window controls avoid the inconsistent font glyphs.
+        for kind, action in (
+            ("minimize", self._minimize),
+            ("maximize", self._toggle_maximize),
+            ("close", self._quit),
         ):
-            ctk.CTkButton(controls, text=text, width=40, height=38,
-                          corner_radius=12, command=fn, fg_color="transparent",
-                          hover_color=hover, text_color=P["text"],
-                          font=ctk.CTkFont("Segoe UI", 17)).pack(
-                              side="left", padx=2)
+            self._window_control(controls, kind, action)
         for widget in (bar, icon, lock, logo, version, name):
             widget.bind("<ButtonPress-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._drag)
             widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())
+
+    def _window_control(self, parent, kind, command):
+        """Draw crisp 14px vector controls with pill hover targets."""
+        base = P["title"]
+        size = 40
+        canvas = tk.Canvas(parent, width=size, height=38, bg=base,
+                           highlightthickness=0, borderwidth=0,
+                           cursor="hand2")
+        canvas.pack(side="left", padx=3)
+        canvas.create_rectangle(2, 2, 38, 36, fill=base,
+                                outline="", tags="hit")
+        accent = P["muted"] if kind != "close" else P["red"]
+        if kind == "minimize":
+            canvas.create_line(13, 23, 27, 23, fill=accent,
+                               width=2, capstyle="round", tags="glyph")
+        elif kind == "maximize":
+            canvas.create_rectangle(14, 12, 27, 25, outline=accent,
+                                    width=2, tags="glyph")
+            canvas.create_line(17, 15, 24, 15, fill=accent,
+                               width=1, tags="glyph")
+        else:
+            canvas.create_line(14, 13, 26, 25, fill=accent,
+                               width=2, capstyle="round", tags="glyph")
+            canvas.create_line(26, 13, 14, 25, fill=accent,
+                               width=2, capstyle="round", tags="glyph")
+        def hover(_event):
+            shade = "#493761" if kind != "close" else "#A94372"
+            canvas.configure(bg=base)
+            canvas.itemconfigure("hit", fill=shade)
+            canvas.itemconfigure("glyph", fill="#FFFFFF")
+        def leave(_event):
+            canvas.itemconfigure("hit", fill=base)
+            canvas.itemconfigure("glyph", fill=accent)
+        canvas.bind("<Enter>", hover)
+        canvas.bind("<Leave>", leave)
+        canvas.bind("<Button-1>", lambda _event: command())
+        return canvas
 
     def _start_drag(self, event):
         if not self._maximized:
@@ -329,7 +388,12 @@ class SecurePassApp(ctk.CTk):
         self.strength.configure(text=f"{strength}   ·   ~{bits:.0f} bits",
                                  text_color=color)
         self.meter.configure(progress_color=color)
-        self.meter.set(min(1.0, bits / 95))
+        self._meter_target = min(1.0, bits / 95)
+        if not self._animations_enabled:
+            self._meter_current = self._meter_target
+            self.meter.set(self._meter_current)
+        elif self._meter_animation_id is None:
+            self._animate_meter()
 
     def _generate(self):
         try:
@@ -339,7 +403,11 @@ class SecurePassApp(ctk.CTk):
         except (ValueError, TypeError) as err:
             self.status.set(str(err))
             return
+        self._generated_value = self.password.get()
         self._update_meter()
+        self._animate_glow()
+        self.generate_button.configure(text="✓   PASSWORD GENERATED")
+        self.after(1050, self._reset_generate_label)
         self.status.set("✓  Cryptographically generated locally. Nothing saved.")
 
     def _copy(self):
@@ -355,6 +423,116 @@ class SecurePassApp(ctk.CTk):
         self._clear_clipboard_id = self.after(
             30000, lambda: self._clear_clipboard(value))
         self.status.set("Copied. Clipboard clears in 30 seconds if unchanged.")
+        self.copy_button.configure(text="✓ COPIED", fg_color="#245C53",
+                                   hover_color="#2F7467")
+        self.after(1250, self._reset_copy_label)
+
+    @staticmethod
+    def _mix_color(start, end, amount):
+        def rgb(h):
+            return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+        a, b = rgb(start), rgb(end)
+        t = max(0.0, min(1.0, amount))
+        return "#" + "".join(f"{round(x + (y - x) * t):02X}"
+                           for x, y in zip(a, b))
+
+    def _animate_meter(self):
+        self._meter_animation_id = None
+        if not self.winfo_exists():
+            return
+        delta = self._meter_target - self._meter_current
+        self._meter_current += delta * 0.23
+        if abs(delta) < 0.003:
+            self._meter_current = self._meter_target
+        self.meter.set(self._meter_current)
+        if self._meter_current != self._meter_target:
+            self._meter_animation_id = self.after(16, self._animate_meter)
+
+    def _animate_glow(self):
+        if self._glow_animation_id is not None:
+            self.after_cancel(self._glow_animation_id)
+            self._glow_animation_id = None
+        if not self._animations_enabled:
+            self.password_card.configure(border_color=P["stroke"])
+            return
+        def frame(step):
+            if not self.winfo_exists():
+                return
+            t = math.sin(math.pi * step / 28)
+            self.password_card.configure(
+                border_color=self._mix_color(P["stroke"], P["purple"], t))
+            if step < 28:
+                self._glow_animation_id = self.after(21, lambda: frame(step + 1))
+            else:
+                self._glow_animation_id = None
+        frame(0)
+
+    def _intro(self):
+        if not self._animations_enabled:
+            return
+        self._intro_tick(0)
+
+    def _intro_tick(self, step):
+        self._intro_animation_id = None
+        if not self.winfo_exists() or not self._animations_enabled:
+            return
+        # Gentle welcome highlight; no forced window opacity or flashing.
+        t = math.sin(math.pi * step / 32)
+        self.layout.configure(
+            border_width=0)
+        self.password_card.configure(
+            border_color=self._mix_color(P["stroke"], "#8263C5", t * 0.55))
+        if step < 32:
+            self._intro_animation_id = self.after(
+                25, lambda: self._intro_tick(step + 1))
+        else:
+            self.password_card.configure(border_color=P["stroke"])
+
+    def _pulse_indicator(self):
+        self._indicator_animation_id = None
+        if not self.winfo_exists() or not self._animations_enabled:
+            return
+        # Soft two-second glow: animate only the security indicator color.
+        self._pulse_step = (getattr(self, "_pulse_step", 0) + 1) % 70
+        t = 0.5 + 0.5 * math.sin(2 * math.pi * self._pulse_step / 70)
+        color = self._mix_color("#448B79", P["green"], t)
+        self.indicator.configure(text_color=color)
+        self._indicator_animation_id = self.after(34, self._pulse_indicator)
+
+    def _toggle_motion(self):
+        self._animations_enabled = bool(self.motion_switch.get())
+        if not self._animations_enabled:
+            for name in ("_meter_animation_id", "_intro_animation_id",
+                         "_glow_animation_id", "_indicator_animation_id"):
+                current = getattr(self, name)
+                if current is not None:
+                    self.after_cancel(current)
+                    setattr(self, name, None)
+            self._meter_current = self._meter_target
+            self.meter.set(self._meter_current)
+            self.password_card.configure(border_color=P["stroke"])
+            self.indicator.configure(text_color=P["green"])
+        else:
+            self._pulse_indicator()
+            self._animate_meter()
+
+    def _reset_copy_label(self):
+        if self.winfo_exists():
+            self.copy_button.configure(text="COPY", fg_color=P["inner"],
+                                       hover_color=P["stroke"])
+
+    def _reset_generate_label(self):
+        if self.winfo_exists():
+            self.generate_button.configure(text="✦   GENERATE PASSWORD")
+
+    def _quit(self):
+        for name in ("_meter_animation_id", "_intro_animation_id",
+                     "_glow_animation_id", "_indicator_animation_id",
+                     "_clear_clipboard_id"):
+            current = getattr(self, name, None)
+            if current is not None:
+                self.after_cancel(current)
+        self.destroy()
 
     def _clear_clipboard(self, expected):
         self._clear_clipboard_id = None

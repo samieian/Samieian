@@ -361,6 +361,72 @@ class SecurePassApp(ctk.CTk):
         card.bind("<Leave>", lambda _event, w=card:
                   self._tween_widget(w, "border_color", P["stroke"]))
 
+    def _setup_smooth_scroll(self):
+        """Animated wheel scrolling over the content panel, 60fps easing."""
+        self._scroll_canvas = self.scroll_panel._parent_canvas
+        self.bind_all("<MouseWheel>", self._mousewheel, add="+")
+        self.bind_all("<Button-4>", self._mousewheel, add="+")
+        self.bind_all("<Button-5>", self._mousewheel, add="+")
+        self._scroll_canvas.bind("<Configure>", self._sync_scroll, add="+")
+
+    def _scroll_metrics(self):
+        canvas = self._scroll_canvas
+        bounds = canvas.bbox("all")
+        if not bounds:
+            return 1.0, 0.0
+        total = max(1.0, float(bounds[3] - bounds[1]))
+        available = max(0.0, total - canvas.winfo_height())
+        return total, available
+
+    def _sync_scroll(self, _event=None):
+        total, available = self._scroll_metrics()
+        self._scroll_position = min(available, self._scroll_canvas.yview()[0] * total)
+        self._scroll_target = self._scroll_position
+
+    def _jump_scroll(self, pixels):
+        total, available = self._scroll_metrics()
+        self._scroll_position = min(available, max(0.0, pixels))
+        self._scroll_target = self._scroll_position
+        self._scroll_canvas.yview_moveto(self._scroll_position / total)
+
+    def _mousewheel(self, event):
+        canvas = self._scroll_canvas
+        x, y = event.x_root, event.y_root
+        if not (canvas.winfo_rootx() <= x < canvas.winfo_rootx() + canvas.winfo_width()
+                and canvas.winfo_rooty() <= y < canvas.winfo_rooty() + canvas.winfo_height()):
+            return
+        _total, available = self._scroll_metrics()
+        if available < 1:
+            return "break"
+        if getattr(event, "num", None) in (4, 5):
+            units = -1 if event.num == 4 else 1
+        else:
+            units = -event.delta / 120.0
+        if not units:
+            return "break"
+        # Preserve small trackpad deltas and accumulate wheel impulses.
+        if not self._animations_enabled:
+            self._jump_scroll(self._scroll_position + units * 82)
+            return "break"
+        self._scroll_target = min(available, max(0.0, self._scroll_target + units * 82))
+        if self._scroll_animation_id is None:
+            self._scroll_tick()
+        return "break"
+
+    def _scroll_tick(self):
+        self._scroll_animation_id = None
+        if not self.winfo_exists() or not self._animations_enabled:
+            return
+        total, available = self._scroll_metrics()
+        target = min(available, max(0.0, self._scroll_target))
+        delta = target - self._scroll_position
+        if abs(delta) < 0.65:
+            self._jump_scroll(target)
+            return
+        self._scroll_position += delta * 0.22
+        self._scroll_canvas.yview_moveto(self._scroll_position / total)
+        self._scroll_animation_id = self.after(16, self._scroll_tick)
+
     def _start_drag(self, event):
         if not self._maximized:
             self._drag_offset = (event.x_root - self.winfo_x(),

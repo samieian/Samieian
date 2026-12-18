@@ -202,14 +202,14 @@ class SecurePassApp(ctk.CTk):
                       height=53, corner_radius=17, command=self._generate,
                       fg_color=P["purple"], hover_color=P["purple_hover"],
                       text_color="#1E1535",
-                      font=ctk.CTkFont("Segoe UI", 12, "bold")).pack(
-                          side="left", fill="x", expand=True)
+                      font=ctk.CTkFont("Segoe UI", 12, "bold"))
+        self.generate_button.pack(side="left", fill="x", expand=True)
         self.copy_button = ctk.CTkButton(actions, text="COPY", width=115, height=53,
                       corner_radius=17, command=self._copy,
                       fg_color=P["inner"], hover_color=P["stroke"],
                       text_color=P["text"],
-                      font=ctk.CTkFont("Segoe UI", 12, "bold")).pack(
-                          side="left", padx=(10, 0))
+                      font=ctk.CTkFont("Segoe UI", 12, "bold"))
+        self.copy_button.pack(side="left", padx=(10, 0))
         self._lbl(content, "", 10, "muted", textvariable=self.status,
                   wraplength=600).pack(anchor="w", pady=(13, 0))
         footer = ctk.CTkFrame(content, fg_color="transparent")

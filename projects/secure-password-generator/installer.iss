@@ -1,5 +1,5 @@
 #define AppName "SecurePass"
-#define AppVersion "2.6.2"
+#define AppVersion "2.6.3"
 #define AppPublisher "Samieian"
 #define AppExeName "SecurePass.exe"
 
@@ -17,7 +17,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=SecurePass.ico
-UninstallDisplayIcon={app}\SecurePass.exe
+UninstallDisplayIcon={app}\SecurePass.ico
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 UninstallDisplayName=SecurePass
@@ -35,10 +35,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "dist\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "SecurePass.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\SecurePass"; Filename: "{app}\{#AppExeName}"
-Name: "{autodesktop}\SecurePass"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\SecurePass"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\SecurePass.ico"; IconIndex: 0; WorkingDir: "{app}"; AppUserModelID: "Samieian.SecurePass.Desktop"
+Name: "{autodesktop}\SecurePass"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\SecurePass.ico"; IconIndex: 0; WorkingDir: "{app}"; AppUserModelID: "Samieian.SecurePass.Desktop"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch SecurePass"; Flags: nowait postinstall skipifsilent

@@ -364,9 +364,9 @@ class SecurePassApp(ctk.CTk):
     def _setup_smooth_scroll(self):
         """Animated wheel scrolling over the content panel, 60fps easing."""
         self._scroll_canvas = self.scroll_panel._parent_canvas
-        self.bind_all("<MouseWheel>", self._mousewheel, add="+")
-        self.bind_all("<Button-4>", self._mousewheel, add="+")
-        self.bind_all("<Button-5>", self._mousewheel, add="+")
+        self.bind_all("<MouseWheel>", self._mousewheel)
+        self.bind_all("<Button-4>", self._mousewheel)
+        self.bind_all("<Button-5>", self._mousewheel)
         self._scroll_canvas.bind("<Configure>", self._sync_scroll, add="+")
 
     def _scroll_metrics(self):
@@ -478,6 +478,10 @@ class SecurePassApp(ctk.CTk):
 
     def _toggle_visibility(self):
         self.visible = not self.visible
+        if self._password_animation_id is not None:
+            self.after_cancel(self._password_animation_id)
+            self._password_animation_id = None
+        self.password.set(self._generated_value)
         self.output.configure(state="normal", show="" if self.visible else "●")
         self.output.configure(state="readonly")
         self.eye.configure(text="HIDE" if self.visible else "SHOW")
@@ -507,13 +511,19 @@ class SecurePassApp(ctk.CTk):
 
     def _generate(self):
         try:
-            self.password.set(generate_password(
+            self._generated_value = generate_password(
                 self.length.get(),
-                **{name: value.get() for name, value in self.options.items()}))
+                **{name: value.get() for name, value in self.options.items()})
+            if self._password_animation_id is not None:
+                self.after_cancel(self._password_animation_id)
+                self._password_animation_id = None
+            if self._animations_enabled and self.visible:
+                self._animate_password(0)
+            else:
+                self.password.set(self._generated_value)
         except (ValueError, TypeError) as err:
             self.status.set(str(err))
             return
-        self._generated_value = self.password.get()
         self._update_meter()
         self._animate_glow()
         self.generate_button.configure(text="✓   PASSWORD GENERATED")
@@ -521,7 +531,7 @@ class SecurePassApp(ctk.CTk):
         self.status.set("✓  Cryptographically generated locally. Nothing saved.")
 
     def _copy(self):
-        value = self.password.get()
+        value = self._generated_value
         if not value:
             self.status.set("Generate a password first.")
             return
@@ -545,6 +555,20 @@ class SecurePassApp(ctk.CTk):
         t = max(0.0, min(1.0, amount))
         return "#" + "".join(f"{round(x + (y - x) * t):02X}"
                            for x, y in zip(a, b))
+
+    def _animate_password(self, step):
+        """Animated left-to-right reveal; clipboard always uses the real value."""
+        self._password_animation_id = None
+        if not self.winfo_exists():
+            return
+        value = self._generated_value
+        count = min(step, len(value))
+        self.password.set(value[:count] + "•" * (len(value) - count))
+        if count < len(value) and self._animations_enabled and self.visible:
+            self._password_animation_id = self.after(
+                37, lambda: self._animate_password(step + 1))
+        else:
+            self.password.set(value)
 
     def _animate_meter(self):
         self._meter_animation_id = None
@@ -622,6 +646,17 @@ class SecurePassApp(ctk.CTk):
             self.meter.set(self._meter_current)
             self.password_card.configure(border_color=P["stroke"])
             self.indicator.configure(text_color=P["green"])
+            if self._scroll_animation_id is not None:
+                self.after_cancel(self._scroll_animation_id)
+                self._scroll_animation_id = None
+            self._jump_scroll(self._scroll_position)
+            if self._password_animation_id is not None:
+                self.after_cancel(self._password_animation_id)
+                self._password_animation_id = None
+                self.password.set(self._generated_value)
+            for tween in self._tweens.values():
+                self.after_cancel(tween)
+            self._tweens.clear()
         else:
             self._pulse_indicator()
             self._animate_meter()
@@ -636,7 +671,11 @@ class SecurePassApp(ctk.CTk):
             self.generate_button.configure(text="✦   GENERATE PASSWORD")
 
     def _quit(self):
-        for name in ("_meter_animation_id", "_intro_animation_id",
+        for tween in list(self._tweens.values()):
+            self.after_cancel(tween)
+        self._tweens.clear()
+        for name in ("_scroll_animation_id", "_password_animation_id",
+                     "_meter_animation_id", "_intro_animation_id",
                      "_glow_animation_id", "_indicator_animation_id",
                      "_clear_clipboard_id"):
             current = getattr(self, name, None)

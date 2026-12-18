@@ -1,17 +1,17 @@
-# 🔐 SecurePass 2.1 — Password Studio for Windows
+# 🔐 SecurePass 2.2 — Windows Installer
 
 SecurePass generates cryptographically random **10–15 character passwords** with a premium dark GUI. It operates entirely offline, requires no network access and stores no password history.
 
-## Download and open like a normal Windows app
+## Install like a normal Windows app
 
-**No CMD is required to run the Windows executable:**
+Download the native installer from **[SecurePass 2.2.0 GitHub Release](https://github.com/samieian/Samieian/releases/tag/securepass-v2.2.0)**.
+Choose `SecurePass-Setup.exe` (not a ZIP), double-click, follow the setup wizard, and launch from the Windows Start Menu.
 
-1. Open the repository's **Actions** tab and choose **Build SecurePass Windows EXE**.
-2. Open the latest successful run.
-3. Download the `SecurePass-Windows` build artifact and unzip it.
-4. Double-click `SecurePass.exe`. No Python installation or command prompt is required.
+The installation is per-user (no administrator permission required). A desktop shortcut is optional, and the installer registers an uninstall entry in Windows Apps settings. No Python or command prompt is needed to run it.
 
-The EXE is built on a real Windows runner using PyInstaller `--onefile --windowed`. The app is not code-signed, so Microsoft SmartScreen may show a publisher warning; verify the source and build before trusting the file.
+Build workflow: [Build SecurePass Windows Installer](https://github.com/samieian/Samieian/actions/workflows/securepass-windows.yml).
+
+The installer and app are not code-signed. Windows SmartScreen may show a publisher warning; verify the source and build before trusting the file.
 
 ## Double-click launcher (Python installed)
 

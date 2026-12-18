@@ -291,42 +291,75 @@ class SecurePassApp(ctk.CTk):
             widget.bind("<B1-Motion>", self._drag)
             widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())
 
-    def _window_control(self, parent, kind, command):
-        """Draw crisp 14px vector controls with pill hover targets."""
-        base = P["title"]
-        size = 40
-        canvas = tk.Canvas(parent, width=size, height=38, bg=base,
-                           highlightthickness=0, borderwidth=0,
-                           cursor="hand2")
-        canvas.pack(side="left", padx=3)
-        canvas.create_rectangle(2, 2, 38, 36, fill=base,
-                                outline="", tags="hit")
-        accent = P["muted"] if kind != "close" else P["red"]
+    def _window_icon(self, kind):
+        """Generate antialiased vector controls instead of font-dependent symbols."""
+        factor = 4
+        size = 23
+        image = Image.new("RGBA", (size * factor, size * factor))
+        draw = ImageDraw.Draw(image)
+        xy = lambda a: round(a * factor)
+        white = (241, 230, 255, 255)
+        thick = 2 * factor
         if kind == "minimize":
-            canvas.create_line(13, 23, 27, 23, fill=accent,
-                               width=2, capstyle="round", tags="glyph")
+            draw.line((xy(6), xy(12), xy(17), xy(12)), fill=white, width=thick)
         elif kind == "maximize":
-            canvas.create_rectangle(14, 12, 27, 25, outline=accent,
-                                    width=2, tags="glyph")
-            canvas.create_line(17, 15, 24, 15, fill=accent,
-                               width=1, tags="glyph")
+            draw.rounded_rectangle((xy(6), xy(6), xy(17), xy(17)),
+                                   radius=xy(2), outline=white, width=thick)
         else:
-            canvas.create_line(14, 13, 26, 25, fill=accent,
-                               width=2, capstyle="round", tags="glyph")
-            canvas.create_line(26, 13, 14, 25, fill=accent,
-                               width=2, capstyle="round", tags="glyph")
-        def hover(_event):
-            shade = "#493761" if kind != "close" else "#A94372"
-            canvas.configure(bg=base)
-            canvas.itemconfigure("hit", fill=shade)
-            canvas.itemconfigure("glyph", fill="#FFFFFF")
-        def leave(_event):
-            canvas.itemconfigure("hit", fill=base)
-            canvas.itemconfigure("glyph", fill=accent)
-        canvas.bind("<Enter>", hover)
-        canvas.bind("<Leave>", leave)
-        canvas.bind("<Button-1>", lambda _event: command())
-        return canvas
+            draw.line((xy(7), xy(7), xy(16), xy(16)), fill=white, width=thick)
+            draw.line((xy(16), xy(7), xy(7), xy(16)), fill=white, width=thick)
+        return ctk.CTkImage(light_image=image, dark_image=image,
+                            size=(size, size))
+
+    def _window_control(self, parent, kind, command):
+        """Completely rounded, minimal window controls with eased hover."""
+        glyph = self._window_icon(kind)
+        self._titlebar_images.append(glyph)
+        control = ctk.CTkButton(
+            parent, text="", image=glyph, width=40, height=40,
+            corner_radius=20, fg_color=P["title"], hover=False,
+            command=command, border_width=0)
+        control.pack(side="left", padx=3)
+        shade = "#973D69" if kind == "close" else "#493765"
+        control.bind("<Enter>", lambda _event, widget=control, target=shade:
+                     self._tween_widget(widget, "fg_color", target))
+        control.bind("<Leave>", lambda _event, widget=control:
+                     self._tween_widget(widget, "fg_color", P["title"]))
+        return control
+
+    def _tween_widget(self, widget, option, target):
+        if not widget.winfo_exists():
+            return
+        key = (id(widget), option)
+        pending = self._tweens.pop(key, None)
+        if pending is not None:
+            self.after_cancel(pending)
+        source = widget.cget(option)
+        # CustomTkinter allows transparent foreground colors; tween actual
+        # shades and restore the transparent endpoint when done.
+        source_hex = P["surface"] if source == "transparent" else source
+        target_hex = P["surface"] if target == "transparent" else target
+        if not self._animations_enabled:
+            widget.configure(**{option: target})
+            return
+        def frame(i):
+            self._tweens.pop(key, None)
+            if not widget.winfo_exists():
+                return
+            easing = 1 - (1 - i / 10) ** 3
+            color = self._mix_color(source_hex, target_hex, easing)
+            widget.configure(**{option: color})
+            if i < 10:
+                self._tweens[key] = self.after(16, lambda: frame(i + 1))
+            else:
+                widget.configure(**{option: target})
+        frame(0)
+
+    def _bind_card_hover(self, card):
+        card.bind("<Enter>", lambda _event, w=card:
+                  self._tween_widget(w, "border_color", "#7362A2"))
+        card.bind("<Leave>", lambda _event, w=card:
+                  self._tween_widget(w, "border_color", P["stroke"]))
 
     def _start_drag(self, event):
         if not self._maximized:

@@ -145,6 +145,7 @@ class SecurePassApp(ctk.CTk):
                                   fg_color=P["inner"], hover_color=P["stroke"],
                                   text_color=P["text"])
         self.eye.pack(side="left", padx=(10, 0))
+        self._bind_button_motion(self.eye, P["inner"], "#4C3D70")
         strength = ctk.CTkFrame(card, fg_color="transparent")
         strength.pack(fill="x", padx=21, pady=(0, 6))
         self._lbl(strength, "Estimated strength", 11, "muted").pack(side="left")
@@ -202,6 +203,7 @@ class SecurePassApp(ctk.CTk):
                 border_color=P["stroke"], text_color=P["text"],
                 font=ctk.CTkFont("Segoe UI", 11))
             toggle.pack(side="left", padx=12, pady=14)
+            self._bind_option_hover(box)
             self._lbl(box, detail, 10, "muted").pack(side="right", padx=12)
         grid.columnconfigure(0, weight=1, uniform="cols")
         grid.columnconfigure(1, weight=1, uniform="cols")
@@ -214,12 +216,14 @@ class SecurePassApp(ctk.CTk):
                       text_color="#1E1535",
                       font=ctk.CTkFont("Segoe UI", 12, "bold"))
         self.generate_button.pack(side="left", fill="x", expand=True)
+        self._bind_button_motion(self.generate_button, P["purple"], "#DBC6FF")
         self.copy_button = ctk.CTkButton(actions, text="COPY", width=115, height=53,
                       corner_radius=17, command=self._copy,
                       fg_color=P["inner"], hover_color=P["stroke"],
                       text_color=P["text"],
                       font=ctk.CTkFont("Segoe UI", 12, "bold"))
         self.copy_button.pack(side="left", padx=(10, 0))
+        self._bind_button_motion(self.copy_button, P["inner"], "#4C3D70")
         self._lbl(content, "", 10, "muted", textvariable=self.status,
                   wraplength=600).pack(anchor="w", pady=(13, 0))
         footer = ctk.CTkFrame(content, fg_color="transparent")
@@ -354,6 +358,20 @@ class SecurePassApp(ctk.CTk):
             else:
                 widget.configure(**{option: target})
         frame(0)
+
+    def _bind_button_motion(self, widget, base, bright):
+        """Continuous rounded-button color easing on pointer hover."""
+        widget.configure(hover=False)
+        widget.bind("<Enter>", lambda _event:
+                    self._tween_widget(widget, "fg_color", bright))
+        widget.bind("<Leave>", lambda _event:
+                    self._tween_widget(widget, "fg_color", base))
+
+    def _bind_option_hover(self, box):
+        box.bind("<Enter>", lambda _event:
+                 self._tween_widget(box, "fg_color", "#383052"))
+        box.bind("<Leave>", lambda _event:
+                 self._tween_widget(box, "fg_color", P["inner"]))
 
     def _bind_card_hover(self, card):
         card.bind("<Enter>", lambda _event, w=card:

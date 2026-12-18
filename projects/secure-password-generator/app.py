@@ -225,8 +225,16 @@ class SecurePassApp(ctk.CTk):
                              fg_color=P["inner"])
         icon.pack(side="left", padx=(15, 11))
         icon.pack_propagate(False)
-        symbol = self._lbl(icon, "♙", 24, "purple", "bold")
-        symbol.pack(expand=True)
+        # Compact vector padlock: matches the installed icon instead of a font glyph.
+        lock = tk.Canvas(icon, width=30, height=30, bg=P["inner"],
+                         highlightthickness=0, bd=0)
+        lock.pack(expand=True)
+        lock.create_arc(7, 2, 23, 24, start=0, extent=180,
+                        outline=P["purple"], width=3, style="arc")
+        lock.create_rectangle(5, 14, 25, 28, fill=P["inner"],
+                              outline=P["purple"], width=2)
+        lock.create_oval(13, 19, 17, 23, fill=P["purple"], outline="")
+        lock.create_line(15, 22, 15, 25, fill=P["purple"], width=2)
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
         version = self._lbl(bar, "  2.4", 14, "purple", "bold")
@@ -245,7 +253,7 @@ class SecurePassApp(ctk.CTk):
                           hover_color=hover, text_color=P["text"],
                           font=ctk.CTkFont("Segoe UI", 17)).pack(
                               side="left", padx=2)
-        for widget in (bar, icon, symbol, logo, version, name):
+        for widget in (bar, icon, lock, logo, version, name):
             widget.bind("<ButtonPress-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._drag)
             widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())

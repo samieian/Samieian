@@ -1,4 +1,4 @@
-"""SecurePass 2.6 — motion-rich floating-island password studio."""
+"""SecurePass 2.6.1 — motion-rich floating-island password studio."""
 from __future__ import annotations
 
 import math
@@ -27,7 +27,7 @@ class SecurePassApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        self.title("SecurePass 2.6 | Password Studio")
+        self.title("SecurePass 2.6.1 | Password Studio")
         self.geometry("1020x790")
         self.minsize(890, 720)
         self.configure(fg_color=P["bg"])
@@ -283,7 +283,7 @@ class SecurePassApp(ctk.CTk):
         # Never bind movement or visual transitions to the brand icon.
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
-        version = self._lbl(bar, "  2.6", 14, "purple", "bold")
+        version = self._lbl(bar, "  2.6.1", 14, "purple", "bold")
         version.pack(side="left")
         name = self._lbl(bar, "   │   Password Studio", 11, "muted")
         name.pack(side="left")

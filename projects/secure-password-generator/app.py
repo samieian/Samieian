@@ -1,89 +1,246 @@
-"""SecurePass dark-themed desktop password generator. No external dependencies."""
+"""SecurePass 2.0 — premium offline password generator (standard library only)."""
+from __future__ import annotations
+
+import math
 import tkinter as tk
 from tkinter import ttk
-from password_generator import MIN_LENGTH, MAX_LENGTH, generate_password
 
-BG, CARD, TEXT, MUTED, ACCENT = "#10131c", "#1b2130", "#f4f6fb", "#9ba6bd", "#5c8cff"
+from password_generator import CHARACTER_GROUPS, MAX_LENGTH, MIN_LENGTH, generate_password
+
+C = {
+    "bg": "#090D16", "sidebar": "#0D1423", "panel": "#121C2D",
+    "panel2": "#19253A", "line": "#283650", "text": "#F1F6FF",
+    "muted": "#8496B1", "blue": "#658DFF", "cyan": "#42DECF",
+    "green": "#40D9A2", "amber": "#F5C16C", "red": "#FA778A",
+}
+
+def label(parent, text, size=11, color="text", bold=False, bg=None, **kwargs):
+    return tk.Label(parent, text=text, fg=C.get(color, color),
+                    bg=bg or parent.cget("bg"),
+                    font=("Segoe UI", size, "bold" if bold else "normal"),
+                    **kwargs)
+
+def button(parent, text, command, primary=False, **kwargs):
+    bg = C["blue"] if primary else C["panel2"]
+    return tk.Button(parent, text=text, command=command, bg=bg,
+                     fg="#071020" if primary else C["text"],
+                     activebackground="#83A5FF" if primary else C["line"],
+                     activeforeground="#071020" if primary else C["text"],
+                     relief="flat", bd=0, cursor="hand2",
+                     font=("Segoe UI", 11, "bold"), padx=18, pady=12,
+                     highlightthickness=0, **kwargs)
 
 class SecurePassApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("SecurePass | Password Generator")
-        self.geometry("550x435")
-        self.minsize(500, 420)
-        self.configure(bg=BG)
+        self.title("SecurePass 2.0  |  Password Studio")
+        self.geometry("920x660")
+        self.minsize(800, 620)
+        self.configure(bg=C["bg"])
         self.length = tk.IntVar(value=15)
-        self.options = {name: tk.BooleanVar(value=True) for name in
-                        ("lowercase", "uppercase", "digits", "symbols")}
-        self.password = tk.StringVar(value="")
-        self.status = tk.StringVar(value="Ready to generate a secure password.")
-        self._build()
+        self.options = {key: tk.BooleanVar(value=True) for key in CHARACTER_GROUPS}
+        self.password = tk.StringVar()
+        self.visible = False
+        self.copy_after_id = None
+        self.status = tk.StringVar(value="Ready. Passwords never leave this device.")
+        self._layout()
         self._generate()
+        self.bind("<Control-g>", lambda _event: self._generate())
+        self.bind("<Control-c>", lambda _event: self._copy())
 
-    def _build(self):
-        outer = tk.Frame(self, bg=BG, padx=30, pady=25)
-        outer.pack(fill="both", expand=True)
-        tk.Label(outer, text="SECUREPASS", fg=ACCENT, bg=BG,
-                 font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        tk.Label(outer, text="Strong passwords, made simple.", fg=TEXT, bg=BG,
-                 font=("Segoe UI", 19, "bold")).pack(anchor="w", pady=(6, 18))
-        box = tk.Frame(outer, bg=CARD, padx=18, pady=16)
-        box.pack(fill="x")
-        tk.Label(box, text="GENERATED PASSWORD", bg=CARD, fg=MUTED,
-                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
-        tk.Entry(box, textvariable=self.password, readonlybackground=CARD,
-                 state="readonly", fg=TEXT, relief="flat", bd=0,
-                 font=("Consolas", 18), width=27).pack(fill="x", pady=(10, 0))
-        length_row = tk.Frame(outer, bg=BG)
-        length_row.pack(fill="x", pady=(20, 2))
-        tk.Label(length_row, text="Password length", bg=BG, fg=TEXT,
-                 font=("Segoe UI", 11, "bold")).pack(side="left")
-        tk.Label(length_row, textvariable=self.length, bg=BG, fg=ACCENT,
-                 font=("Segoe UI", 12, "bold")).pack(side="right")
-        ttk.Scale(outer, from_=MIN_LENGTH, to=MAX_LENGTH, orient="horizontal",
-                  command=lambda v: self.length.set(round(float(v)))).pack(fill="x", pady=(5, 14))
-        options = tk.Frame(outer, bg=BG)
-        options.pack(fill="x")
-        names = {"lowercase": "Lowercase (a-z)", "uppercase": "Uppercase (A-Z)",
-                 "digits": "Numbers (0-9)", "symbols": "Symbols (!@#...)"}
-        for index, (key, label) in enumerate(names.items()):
-            tk.Checkbutton(options, text=label, variable=self.options[key],
-                           bg=BG, fg=TEXT, selectcolor=CARD, activebackground=BG,
-                           activeforeground=TEXT, highlightthickness=0,
-                           font=("Segoe UI", 10)).grid(
-                               row=index // 2, column=index % 2, sticky="w",
-                               padx=(0, 30), pady=4)
-        buttons = tk.Frame(outer, bg=BG)
-        buttons.pack(fill="x", pady=(18, 8))
-        tk.Button(buttons, text="GENERATE", command=self._generate, bg=ACCENT,
-                  fg="#ffffff", activebackground="#4576eb", relief="flat",
-                  font=("Segoe UI", 11, "bold"), padx=22, pady=10,
-                  cursor="hand2").pack(side="left")
-        tk.Button(buttons, text="COPY", command=self._copy, bg=CARD,
-                  fg=TEXT, activebackground="#30394f", relief="flat",
-                  font=("Segoe UI", 11, "bold"), padx=22, pady=10,
-                  cursor="hand2").pack(side="left", padx=10)
-        tk.Label(outer, textvariable=self.status, fg=MUTED, bg=BG,
-                 wraplength=480, font=("Segoe UI", 9)).pack(anchor="w")
+    def _layout(self):
+        shell = tk.Frame(self, bg=C["bg"])
+        shell.pack(fill="both", expand=True)
+
+        side = tk.Frame(shell, bg=C["sidebar"], width=220)
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        label(side, "◈  SECUREPASS", 17, "text", True,
+              bg=C["sidebar"]).pack(anchor="w", padx=24, pady=(38, 6))
+        label(side, "PASSWORD STUDIO", 9, "cyan", True,
+              bg=C["sidebar"]).pack(anchor="w", padx=26)
+        tk.Frame(side, height=1, bg=C["line"]).pack(fill="x", padx=24, pady=32)
+        label(side, "01   Generator", 11, "blue", True,
+              bg=C["sidebar"]).pack(anchor="w", padx=26)
+        label(side, "02   Local-only security", 10, "muted",
+              bg=C["sidebar"]).pack(anchor="w", padx=26, pady=18)
+        tk.Frame(side, bg=C["sidebar"]).pack(expand=True)
+        label(side, "●  OFFLINE MODE", 10, "green", True,
+              bg=C["sidebar"]).pack(anchor="w", padx=26)
+        label(side, "No login  ·  No tracking", 9, "muted",
+              bg=C["sidebar"]).pack(anchor="w", padx=26, pady=(8, 36))
+
+        body = tk.Frame(shell, bg=C["bg"], padx=34, pady=27)
+        body.pack(side="left", fill="both", expand=True)
+        label(body, "SECURITY / GENERATOR", 9, "cyan", True).pack(anchor="w")
+        label(body, "Create a stronger password.", 23, "text", True).pack(
+            anchor="w", pady=(8, 3))
+        label(body, "Unique, unpredictable, generated privately on your device.",
+              10, "muted").pack(anchor="w", pady=(0, 24))
+
+        password_card = tk.Frame(body, bg=C["panel"], padx=22, pady=18,
+                                 highlightthickness=1,
+                                 highlightbackground=C["line"])
+        password_card.pack(fill="x")
+        top = tk.Frame(password_card, bg=C["panel"])
+        top.pack(fill="x")
+        label(top, "YOUR NEW PASSWORD", 9, "muted", True,
+              bg=C["panel"]).pack(side="left")
+        label(top, "●  CRYPTOGRAPHIC RNG", 9, "cyan", True,
+              bg=C["panel"]).pack(side="right")
+        row = tk.Frame(password_card, bg=C["panel"])
+        row.pack(fill="x", pady=(14, 14))
+        self.password_entry = tk.Entry(
+            row, textvariable=self.password, readonlybackground=C["panel"],
+            bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+            font=("Consolas", 22, "bold"), relief="flat", bd=0,
+            state="readonly", show="")
+        self.password_entry.pack(side="left", fill="x", expand=True)
+        self.visibility_button = button(row, "HIDE", self._toggle_visibility)
+        self.visibility_button.configure(font=("Segoe UI", 9, "bold"), padx=12, pady=7)
+        self.visibility_button.pack(side="right", padx=(12, 0))
+
+        meter_header = tk.Frame(password_card, bg=C["panel"])
+        meter_header.pack(fill="x")
+        label(meter_header, "Estimated strength", 9, "muted",
+              bg=C["panel"]).pack(side="left")
+        self.strength_label = label(meter_header, "—", 10, "green", True,
+                                    bg=C["panel"])
+        self.strength_label.pack(side="right")
+        self.meter = tk.Canvas(password_card, height=7, bg=C["line"],
+                               highlightthickness=0, bd=0)
+        self.meter.pack(fill="x", pady=(9, 0))
+        self.meter.bind("<Configure>", lambda _event: self._update_meter())
+
+        controls = tk.Frame(body, bg=C["panel"], padx=22, pady=18,
+                            highlightthickness=1,
+                            highlightbackground=C["line"])
+        controls.pack(fill="x", pady=(16, 0))
+        line = tk.Frame(controls, bg=C["panel"])
+        line.pack(fill="x")
+        label(line, "Password length", 12, "text", True,
+              bg=C["panel"]).pack(side="left")
+        length_badge = tk.Frame(line, bg=C["panel2"], padx=15, pady=5)
+        length_badge.pack(side="right")
+        label(length_badge, "", 13, "cyan", True,
+              bg=C["panel2"], textvariable=self.length).pack()
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("Secure.Horizontal.TScale", background=C["panel"],
+                        troughcolor=C["line"], sliderlength=18,
+                        sliderthickness=16)
+        ttk.Scale(controls, from_=MIN_LENGTH, to=MAX_LENGTH,
+                  value=15, orient="horizontal", style="Secure.Horizontal.TScale",
+                  command=self._on_length).pack(fill="x", pady=(12, 7))
+        ends = tk.Frame(controls, bg=C["panel"])
+        ends.pack(fill="x")
+        label(ends, str(MIN_LENGTH) + " characters", 9, "muted",
+              bg=C["panel"]).pack(side="left")
+        label(ends, str(MAX_LENGTH) + " characters", 9, "muted",
+              bg=C["panel"]).pack(side="right")
+        tk.Frame(controls, height=1, bg=C["line"]).pack(fill="x", pady=15)
+        label(controls, "Character sets", 12, "text", True,
+              bg=C["panel"]).pack(anchor="w", pady=(0, 11))
+        grid = tk.Frame(controls, bg=C["panel"])
+        grid.pack(fill="x")
+        options = [
+            ("lowercase", "Lowercase letters", "a–z"),
+            ("uppercase", "Uppercase letters", "A–Z"),
+            ("digits", "Numbers", "0–9"),
+            ("symbols", "Special characters", "! @ # $"),
+        ]
+        for n, (key, title, detail) in enumerate(options):
+            item = tk.Frame(grid, bg=C["panel2"], padx=9, pady=7)
+            item.grid(row=n // 2, column=n % 2, sticky="ew", padx=4, pady=4)
+            cb = tk.Checkbutton(item, text=title, variable=self.options[key],
+                                command=self._on_option, bg=C["panel2"],
+                                fg=C["text"], selectcolor=C["panel2"],
+                                activebackground=C["panel2"],
+                                activeforeground=C["text"],
+                                highlightthickness=0, bd=0,
+                                font=("Segoe UI", 10), cursor="hand2")
+            cb.pack(side="left")
+            label(item, detail, 9, "muted",
+                  bg=C["panel2"]).pack(side="right")
+        grid.columnconfigure(0, weight=1, uniform="options")
+        grid.columnconfigure(1, weight=1, uniform="options")
+
+        actions = tk.Frame(body, bg=C["bg"])
+        actions.pack(fill="x", pady=(17, 0))
+        button(actions, "✦  GENERATE PASSWORD", self._generate, True).pack(
+            side="left", fill="x", expand=True)
+        button(actions, "⧉  COPY", self._copy).pack(side="left", padx=(10, 0))
+        label(body, "", 9, "muted", textvariable=self.status,
+              wraplength=560, justify="left").pack(anchor="w", pady=(15, 0))
+        label(body, "TIP  Use Ctrl+G to generate  •  Ctrl+C to copy",
+              9, "muted").pack(anchor="w", pady=(7, 0))
+
+    def _on_length(self, value):
+        self.length.set(max(MIN_LENGTH, min(MAX_LENGTH, round(float(value)))))
+        self._update_meter()
+
+    def _on_option(self):
+        self._update_meter()
+
+    def _toggle_visibility(self):
+        self.visible = not self.visible
+        self.password_entry.configure(show="" if self.visible else "●")
+        self.visibility_button.configure(text="HIDE" if self.visible else "SHOW")
+
+    def _update_meter(self):
+        enabled = [chars for key, chars in CHARACTER_GROUPS.items()
+                   if self.options[key].get()]
+        pool = sum(len(chars) for chars in enabled)
+        bits = self.length.get() * math.log2(pool) if pool > 1 else 0
+        if bits >= 80:
+            word, color = "EXCELLENT", C["green"]
+        elif bits >= 60:
+            word, color = "STRONG", C["cyan"]
+        elif bits >= 40:
+            word, color = "MODERATE", C["amber"]
+        else:
+            word, color = "WEAK", C["red"]
+        self.strength_label.configure(text=f"{word}  ·  ~{bits:.0f} bits",
+                                      fg=color)
+        self.meter.delete("all")
+        width = self.meter.winfo_width()
+        if width > 1:
+            self.meter.create_rectangle(0, 0,
+                max(0, min(width, width * bits / 90)), 7,
+                fill=color, outline="")
 
     def _generate(self):
         try:
-            self.password.set(generate_password(self.length.get(), **{
-                key: value.get() for key, value in self.options.items()
-            }))
+            self.password.set(generate_password(
+                self.length.get(),
+                **{key: value.get() for key, value in self.options.items()}))
         except (ValueError, TypeError) as exc:
             self.status.set(str(exc))
             return
-        self.status.set("Generated locally with cryptographically secure randomness.")
+        self._update_meter()
+        self.status.set("✓  Generated with Python secrets. Nothing was saved.")
 
     def _copy(self):
-        if not self.password.get():
-            self.status.set("Generate a password first.")
+        value = self.password.get()
+        if not value:
+            self.status.set("Generate a password before copying.")
             return
         self.clipboard_clear()
-        self.clipboard_append(self.password.get())
-        self.update()
-        self.status.set("Copied. Clipboard contents stay until replaced or cleared.")
+        self.clipboard_append(value)
+        self.update_idletasks()
+        if self.copy_after_id is not None:
+            self.after_cancel(self.copy_after_id)
+        self.copy_after_id = self.after(30_000, lambda: self._clear_clipboard(value))
+        self.status.set("✓  Copied. Auto-clear in 30 seconds if still unchanged.")
+
+    def _clear_clipboard(self, expected):
+        self.copy_after_id = None
+        try:
+            if self.clipboard_get() == expected:
+                self.clipboard_clear()
+                self.status.set("Clipboard cleared after 30 seconds.")
+        except tk.TclError:
+            pass
 
 if __name__ == "__main__":
     SecurePassApp().mainloop()

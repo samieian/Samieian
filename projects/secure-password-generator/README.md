@@ -1,32 +1,31 @@
-# 🔐 SecurePass — Python Password Generator
+# 🔐 SecurePass 2.0 — Password Studio
 
-An offline, dark-themed Python desktop app that generates cryptographically secure passwords **10–15 characters long**.
+A premium dark desktop password generator, built in pure Python and **100% offline**.
 
-## Features
-- Length selection strictly between 10 and 15.
-- Choose lowercase, uppercase, numbers and symbols; each enabled group is guaranteed.
-- Uses Python `secrets` (cryptographic randomness), not `random`.
-- One-click regenerate and copy to clipboard.
-- No network, password storage, telemetry or third-party packages.
-- Desktop GUI with standard-library Tkinter.
+## New in 2.0
+- Redesigned 920×660 app: sidebar, security status, two dark control panels, blue/cyan accents.
+- Interactive password length slider (strictly **10–15 characters**).
+- Four selectable character groups, with at least one of every selected group guaranteed.
+- Approximate entropy/strength meter (a theoretical estimate, not a security guarantee).
+- Show/hide password, regenerate, and copy buttons.
+- Clipboard automatically clears after 30 seconds **if the app is still running and the clipboard is unchanged**.
+- Keyboard shortcuts: `Ctrl+G` generate and `Ctrl+C` copy.
+- Secure local randomness via `secrets`; no remote calls or saved password history.
 
-## Run
-Install Python 3.10+ and run:
-```bash
-python app.py
-```
-On Linux, install `python3-tk` if Tkinter is unavailable.
+## Requirements
+Python 3.10+ with Tkinter. No pip dependencies.
 
-## Test
-```bash
-python -m unittest discover -s tests -v
+## Run (Windows CMD or PowerShell, not the Python `>>>` prompt)
+```powershell
+py app.py
 ```
 
-## API
-```python
-from password_generator import generate_password
-print(generate_password(15))
+On Linux, install `python3-tk` if missing.
+
+## Tests
+```powershell
+py -m unittest discover -s tests -v
 ```
 
-## Security note
-Use unique passwords and a trusted password manager with MFA. Some accounts need longer passwords than 15 characters. Passwords copied to the clipboard remain there until cleared or replaced and may be visible to local apps.
+## Security notes
+Use a unique password for each account and MFA. The 10–15 character limit is per this app's design; longer passwords can be preferable. The meter is an approximation based on character set size and length. Clipboard contents may be read by other local software, and cannot be guaranteed to clear if the app closes before the timer.

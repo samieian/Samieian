@@ -1,16 +1,17 @@
-"""SecurePass 2.0 — premium offline password generator (standard library only)."""
+"""SecurePass — frameless violet-glass desktop password studio."""
 from __future__ import annotations
 
 import math
+import sys
 import tkinter as tk
 from tkinter import ttk
 
 from password_generator import CHARACTER_GROUPS, MAX_LENGTH, MIN_LENGTH, generate_password
 
 C = {
-    "bg": "#090D16", "sidebar": "#0D1423", "panel": "#121C2D",
-    "panel2": "#19253A", "line": "#283650", "text": "#F1F6FF",
-    "muted": "#8496B1", "blue": "#658DFF", "cyan": "#42DECF",
+    "bg": "#0B0B1B", "sidebar": "#11102B", "panel": "#17152F",
+    "panel2": "#231E42", "line": "#423568", "text": "#F6F1FF",
+    "muted": "#A99DCB", "blue": "#AE86FF", "cyan": "#CA9CFF",
     "green": "#40D9A2", "amber": "#F5C16C", "red": "#FA778A",
 }
 
@@ -33,10 +34,19 @@ def button(parent, text, command, primary=False, **kwargs):
 class SecurePassApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("SecurePass 2.0  |  Password Studio")
+        self.title("SecurePass 2.3  |  Password Studio")
         self.geometry("920x660")
         self.minsize(800, 620)
         self.configure(bg=C["bg"])
+        self._restore_geometry = None
+        self._maximized = False
+        self._drag_offset = None
+        # The custom window chrome is supported on Windows; other platforms
+        # retain native chrome so standard window management still works.
+        self._custom_chrome = sys.platform == "win32"
+        if self._custom_chrome:
+            self.overrideredirect(True)
+            self.after(50, self._show_on_taskbar)
         self.length = tk.IntVar(value=15)
         self.options = {key: tk.BooleanVar(value=True) for key in CHARACTER_GROUPS}
         self.password = tk.StringVar()
@@ -51,6 +61,8 @@ class SecurePassApp(tk.Tk):
     def _layout(self):
         shell = tk.Frame(self, bg=C["bg"])
         shell.pack(fill="both", expand=True)
+        if self._custom_chrome:
+            self._make_titlebar(shell)
 
         side = tk.Frame(shell, bg=C["sidebar"], width=220)
         side.pack(side="left", fill="y")
@@ -174,6 +186,108 @@ class SecurePassApp(tk.Tk):
               wraplength=560, justify="left").pack(anchor="w", pady=(15, 0))
         label(body, "TIP  Use Ctrl+G to generate  •  Ctrl+C to copy",
               9, "muted").pack(anchor="w", pady=(7, 0))
+
+    def _make_titlebar(self, parent):
+        """Draw the violet-glass concept #2 with working window controls."""
+        bar = tk.Frame(parent, bg="#19142F", height=52,
+                       highlightthickness=1, highlightbackground="#61449A")
+        bar.pack(side="top", fill="x")
+        bar.pack_propagate(False)
+
+        icon = tk.Canvas(bar, width=35, height=35, bg="#19142F",
+                         bd=0, highlightthickness=0)
+        icon.pack(side="left", padx=(18, 12), pady=8)
+        # Minimal lavender padlock icon, vector-drawn and resolution-independent.
+        icon.create_arc(10, 3, 26, 22, start=0, extent=180,
+                        outline="#BE9BFF", width=3, style="arc")
+        icon.create_rectangle(7, 16, 29, 32, fill="#392761",
+                              outline="#BE9BFF", width=2)
+        icon.create_oval(16, 22, 20, 26, fill="#E7D7FF", outline="")
+        icon.create_rectangle(17, 25, 19, 29, fill="#E7D7FF", outline="")
+        brand = tk.Frame(bar, bg="#19142F")
+        brand.pack(side="left")
+        name = label(brand, "SecurePass", 13, "text", True, bg="#19142F")
+        name.pack(side="left")
+        version = label(brand, " 2.3", 13, "cyan", True, bg="#19142F")
+        version.pack(side="left")
+        divider = label(brand, "   │   ", 11, "muted", bg="#19142F")
+        divider.pack(side="left")
+        sub = label(brand, "Password Studio", 10, "muted", bg="#19142F")
+        sub.pack(side="left")
+        buttons = tk.Frame(bar, bg="#19142F")
+        buttons.pack(side="right", fill="y")
+        for glyph, command, hover in (
+            ("—", self._minimize, "#2B2545"),
+            ("□", self._toggle_maximize, "#2B2545"),
+            ("×", self.destroy, "#C74C8A"),
+        ):
+            b = tk.Label(buttons, text=glyph, bg="#19142F", fg=C["text"],
+                         width=5, font=("Segoe UI", 13), cursor="hand2")
+            b.pack(side="left", fill="y")
+            b.bind("<Button-1>", lambda event, fn=command: fn())
+            b.bind("<Enter>", lambda event, w=b, col=hover: w.configure(bg=col))
+            b.bind("<Leave>", lambda event, w=b: w.configure(bg="#19142F"))
+        for widget in (bar, icon, brand, name, version, divider, sub):
+            widget.bind("<ButtonPress-1>", self._start_drag)
+            widget.bind("<B1-Motion>", self._drag)
+            widget.bind("<Double-Button-1>", lambda _event: self._toggle_maximize())
+        tk.Frame(parent, height=2, bg="#7042B8").pack(side="top", fill="x")
+
+    def _start_drag(self, event):
+        if self._maximized:
+            return
+        self._drag_offset = (event.x_root - self.winfo_x(),
+                             event.y_root - self.winfo_y())
+
+    def _drag(self, event):
+        if self._maximized or self._drag_offset is None:
+            return
+        x = event.x_root - self._drag_offset[0]
+        y = event.y_root - self._drag_offset[1]
+        self.geometry(f"+{x}+{y}")
+
+    def _toggle_maximize(self):
+        if not self._maximized:
+            self._restore_geometry = self.geometry()
+            self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight()}+0+0")
+            self._maximized = True
+        else:
+            if self._restore_geometry:
+                self.geometry(self._restore_geometry)
+            self._maximized = False
+
+    def _minimize(self):
+        # Tk cannot iconify an overrideredirect window without temporarily
+        # restoring window-manager ownership.
+        self.overrideredirect(False)
+        self.iconify()
+        self.bind("<Map>", self._restore_chrome_after_map, add="+")
+
+    def _restore_chrome_after_map(self, _event):
+        if self.state() == "normal" and self._custom_chrome:
+            self.after(10, lambda: self.overrideredirect(True))
+            self.after(20, self._show_on_taskbar)
+            self.unbind("<Map>")
+
+    def _show_on_taskbar(self):
+        # Windows extended styles ensure frameless Tk windows get a taskbar icon.
+        if sys.platform != "win32":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetParent(self.winfo_id())
+            GWL_EXSTYLE = -20
+            WS_EX_APPWINDOW = 0x00040000
+            WS_EX_TOOLWINDOW = 0x00000080
+            get_style = user32.GetWindowLongW
+            set_style = user32.SetWindowLongW
+            style = get_style(hwnd, GWL_EXSTYLE)
+            set_style(hwnd, GWL_EXSTYLE,
+                      (style & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW)
+        except (OSError, AttributeError):
+            pass
 
     def _on_length(self, value):
         self.length.set(max(MIN_LENGTH, min(MAX_LENGTH, round(float(value)))))

@@ -280,6 +280,7 @@ class SecurePassApp(ctk.CTk):
             light_image=brand_image, dark_image=brand_image, size=(29, 29))
         lock = ctk.CTkLabel(icon, text="", image=self._brand_image)
         lock.pack(expand=True)
+        # Never bind movement or visual transitions to the brand icon.
         logo = self._lbl(bar, "SecurePass", 14, weight="bold")
         logo.pack(side="left")
         version = self._lbl(bar, "  2.6", 14, "purple", "bold")
@@ -295,7 +296,7 @@ class SecurePassApp(ctk.CTk):
             ("close", self._quit),
         ):
             self._window_control(controls, kind, action)
-        for widget in (bar, icon, lock, logo, version, name):
+        for widget in (bar, logo, version, name):
             widget.bind("<ButtonPress-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._drag)
             widget.bind("<Double-Button-1>", lambda _e: self._toggle_maximize())
@@ -329,11 +330,10 @@ class SecurePassApp(ctk.CTk):
             corner_radius=20, fg_color=P["title"], hover=False,
             command=command, border_width=0)
         control.pack(side="left", padx=3)
-        shade = "#973D69" if kind == "close" else "#493765"
-        control.bind("<Enter>", lambda _event, widget=control, target=shade:
-                     self._tween_widget(widget, "fg_color", target))
-        control.bind("<Leave>", lambda _event, widget=control:
-                     self._tween_widget(widget, "fg_color", P["title"]))
+        # Keep icon assets and their parent background completely static.
+        # Repeated redraws of CTkImage via animated colors can cause visible
+        # flickering/jumping on some Windows DPI scaling configurations.
+        # Buttons remain clickable, but no icon animation is applied.
         return control
 
     def _tween_widget(self, widget, option, target):
